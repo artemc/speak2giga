@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-APP_NAME="Speak2"
+APP_NAME="Speak2Giga"
 BUILD_DIR="build"
 APP_BUNDLE="$BUILD_DIR/$APP_NAME.app"
 
@@ -24,8 +24,8 @@ mkdir -p "$DMG_TEMP"
 cp -R "$APP_BUNDLE" "$DMG_TEMP/"
 
 # Copy uninstall script
-cp "scripts/uninstall.sh" "$DMG_TEMP/Uninstall Speak2.command"
-chmod +x "$DMG_TEMP/Uninstall Speak2.command"
+cp "scripts/uninstall.sh" "$DMG_TEMP/Uninstall Speak2Giga.command"
+chmod +x "$DMG_TEMP/Uninstall Speak2Giga.command"
 
 # Create symlink to Applications
 ln -s /Applications "$DMG_TEMP/Applications"

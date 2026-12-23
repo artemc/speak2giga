@@ -3,9 +3,9 @@ import os
 
 /// Opt-in diagnostics: keep the last few raw recordings (16 kHz mono WAV) on disk so audio problems
 /// (clipped first words, silent inputs) can be inspected. Enable with:
-///     defaults write com.zachswift.speak2 debugSaveRecordings -bool YES   # installed .app
+///     defaults write io.github.artemc.speak2giga debugSaveRecordings -bool YES   # installed .app
 ///     defaults write Speak2 debugSaveRecordings -bool YES                 # bare dev binary
-/// Files land in ~/Library/Application Support/Speak2/debug-recordings/.
+/// Files land in ~/Library/Application Support/Speak2Giga/debug-recordings/.
 enum DebugRecordingStore {
     static let userDefaultsKey = "debugSaveRecordings"
     private static let keepCount = 5
@@ -16,9 +16,7 @@ enum DebugRecordingStore {
     }
 
     static var directory: URL {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? FileManager.default.temporaryDirectory
-        return base.appendingPathComponent("Speak2/debug-recordings", isDirectory: true)
+        AppInfo.supportDirectory.appendingPathComponent("debug-recordings", isDirectory: true)
     }
 
     /// Save `samples` if the debug switch is on. Never throws — diagnostics must not affect dictation.

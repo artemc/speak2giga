@@ -3,7 +3,7 @@ import Security
 
 /// Minimal generic-password storage for secrets such as API keys.
 enum KeychainStore {
-    private static let service = "com.zachswift.speak2"
+    private static let service = AppInfo.bundleID
 
     static func string(for account: String) -> String? {
         let query: [String: Any] = [

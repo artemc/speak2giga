@@ -197,7 +197,7 @@ struct DictionarySettingsView: View {
 
         let panel = NSSavePanel()
         panel.allowedContentTypes = [UTType.json]
-        panel.nameFieldStringValue = "speak2_dictionary.json"
+        panel.nameFieldStringValue = "speak2giga_dictionary.json"
 
         if panel.runModal() == .OK, let url = panel.url {
             try? data.write(to: url)

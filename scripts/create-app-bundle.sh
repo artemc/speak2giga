@@ -1,7 +1,9 @@
 #!/bin/bash
 set -euo pipefail
 
-APP_NAME="Speak2"
+APP_NAME="Speak2Giga"
+# The Swift product keeps the upstream name
+PRODUCT_NAME="Speak2"
 BUILD_DIR="build"
 APP_BUNDLE="$BUILD_DIR/$APP_NAME.app"
 CONTENTS="$APP_BUNDLE/Contents"
@@ -19,7 +21,7 @@ rm -rf "$BUILD_DIR"
 mkdir -p "$MACOS" "$RESOURCES"
 
 # Copy executable
-cp "$XCODE_PRODUCTS/$APP_NAME" "$MACOS/$APP_NAME"
+cp "$XCODE_PRODUCTS/$PRODUCT_NAME" "$MACOS/$APP_NAME"
 
 # Copy resource bundles (MLX metallib lives inside mlx-swift_Cmlx.bundle)
 for bundle in "$XCODE_PRODUCTS/"*.bundle; do

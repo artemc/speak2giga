@@ -211,7 +211,7 @@ class StatusBarController {
         menu.addItem(settingsItem)
 
         menu.addItem(NSMenuItem.separator())
-        menu.addItem(NSMenuItem(title: "Quit Speak2", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        menu.addItem(NSMenuItem(title: "Quit Speak2Giga", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         statusItem?.menu = menu
     }
 
@@ -402,14 +402,14 @@ class StatusBarController {
         if let color = color {
             // Create colored image for active states
             let colorConfig = config.applying(.init(paletteColors: [color]))
-            if let image = NSImage(systemSymbolName: symbolName, accessibilityDescription: "Speak2")?
+            if let image = NSImage(systemSymbolName: symbolName, accessibilityDescription: "Speak2Giga")?
                 .withSymbolConfiguration(colorConfig) {
                 image.isTemplate = false
                 button.image = image
             }
         } else {
             // Use template mode for idle state (adapts to light/dark)
-            if let image = NSImage(systemSymbolName: symbolName, accessibilityDescription: "Speak2")?
+            if let image = NSImage(systemSymbolName: symbolName, accessibilityDescription: "Speak2Giga")?
                 .withSymbolConfiguration(config) {
                 image.isTemplate = true
                 button.image = image

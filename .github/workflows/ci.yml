@@ -18,7 +18,7 @@ env:
 
 jobs:
   test:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 60
 
     steps:
@@ -38,16 +38,22 @@ jobs:
         run: |
           set -o pipefail
           # SwiftPM names the scheme that includes tests differently depending on the product count.
-          schemes=$(xcodebuild -list -derivedDataPath .derivedData)
+          schemes=$(xcodebuild -list)
           echo "$schemes"
           scheme=Speak2
           if grep -q 'Speak2-Package' <<<"$schemes"; then scheme=Speak2-Package; fi
           xcodebuild test -scheme "$scheme" -destination 'platform=macOS,arch=arm64' \
             -derivedDataPath .derivedData
 
+  # Always built for Apple Silicon, but on both kinds of Mac: GitHub is often out of one of them,
+  # and a job that gets no machine is dropped after about 15 minutes.
   # Independent of the tests, so it runs alongside them.
   build:
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
 
     steps:
@@ -65,12 +71,14 @@ jobs:
 
       - name: Build Release
         run: |
-          xcodebuild build -scheme Speak2 -configuration Release -destination 'platform=macOS' \
+          xcodebuild build -scheme Speak2 -configuration Release \
+            -destination 'generic/platform=macOS' ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
             -derivedDataPath .derivedData SWIFT_COMPILATION_MODE=wholemodule
 
       - name: Create app bundle
         run: |
           bash scripts/create-app-bundle.sh
+          test "$(lipo -archs build/*.app/Contents/MacOS/*)" = arm64
           # Ad-hoc signature: enough to run a test build, but permissions reset with every build.
           codesign --force --deep --sign - --entitlements Sources/Speak2.entitlements build/*.app
           codesign --verify --verbose build/*.app
@@ -79,6 +87,31 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: app-${{ github.sha }}
+          name: app-${{ matrix.runner }}-${{ github.sha }}
           path: build/app.zip
           retention-days: 14
+
+  # Catches compile errors in the tests without waiting for an arm64 Mac to run them.
+  compile-tests:
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Swift packages
+        uses: actions/cache@v4
+        with:
+          path: .derivedData/SourcePackages
+          key: spm-${{ runner.os }}-${{ hashFiles('Package.resolved') }}
+
+      # MLX compiles Metal shaders; Xcode 26 ships that toolchain separately.
+      - name: Install Metal toolchain
+        run: xcodebuild -downloadComponent MetalToolchain
+
+      - name: Compile tests for Apple Silicon
+        run: |
+          scheme=Speak2
+          if xcodebuild -list | grep 'Speak2-Package' >/dev/null; then scheme=Speak2-Package; fi
+          xcodebuild build-for-testing -scheme "$scheme" -destination 'generic/platform=macOS' \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO -derivedDataPath .derivedData

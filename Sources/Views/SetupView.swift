@@ -51,7 +51,7 @@ struct SetupView: View {
 
     private var setupContent: some View {
         VStack(spacing: 24) {
-            Text("Speak2 Setup")
+            Text("Speak2Giga Setup")
                 .font(.largeTitle)
                 .fontWeight(.bold)
 
@@ -123,7 +123,7 @@ struct SetupView: View {
             .cornerRadius(12)
 
             if appState.isSetupComplete {
-                Text("Setup complete! Speak2 is ready.")
+                Text("Setup complete! Speak2Giga is ready.")
                     .foregroundColor(.green)
                     .fontWeight(.medium)
 

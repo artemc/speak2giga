@@ -1,17 +1,23 @@
-# Speak2
+# Speak2Giga
 
 Local voice dictation for macOS. Hold the fn key (configurable) to speak, release to transcribe. Works with any application.
 
-100% on-device using [WhisperKit](https://github.com/argmaxinc/WhisperKit) or [Parakeet](https://github.com/FluidInference/FluidAudio) - no cloud services, no data leaves your Mac.
+100% on-device using [GigaAM](https://github.com/salute-developers/GigaAM), [WhisperKit](https://github.com/argmaxinc/WhisperKit) or [Parakeet](https://github.com/FluidInference/FluidAudio) - no cloud services, no data leaves your Mac.
 
-**[User Guide](https://moonquakemedia.com/guides/speak2/)** — Complete documentation for setup, dictation, models, dictionary, AI refinement, and more.
+Speak2Giga is a fork of [Speak2](https://github.com/zachswift615/speak2) by Zach Swift, made for dictating in Russian. It adds:
+
+- **GigaAM v4** - Sber's speech recognition model for Russian, with punctuation, casing and numbers
+- **Copy last transcription** - Ctrl+Option+C puts your latest dictation on the clipboard, for when it was pasted into the wrong place
+- **Russian in the personal dictionary** - corrects misspellings without breaking case endings
+
+It installs next to the original Speak2 under its own name. For everything the two have in common, see the original [User Guide](https://moonquakemedia.com/guides/speak2/).
 
 ## Features
 
 - **Push-to-talk or toggle dictation** - Hold a hotkey to record, or double-press to toggle on/off
 - **Live transcription overlay** - See your words appear in real time as you speak
 - **Any microphone** - Built-in mic, USB interfaces (multi-channel too), AirPods and other Bluetooth headsets; pick a device or follow the system default, and survive device switches mid-dictation
-- **Multiple speech engines** - WhisperKit (5 model sizes) and Parakeet v3
+- **Multiple speech engines** - GigaAM v4, WhisperKit (5 model sizes), Parakeet v2 and v3
 - **AI text refinement** - Built-in LLM or Ollama cleans up filler words and false starts
 - **Personal dictionary** - Phonetic matching corrects names, jargon, and technical terms
 - **Transcription history** - Browse, search, and export your last 500 transcriptions
@@ -21,7 +27,7 @@ Local voice dictation for macOS. Hold the fn key (configurable) to speak, releas
 
 ## Speech Recognition Models
 
-Speak2 supports multiple Whisper model sizes plus Parakeet for multilingual use:
+For Russian, choose **GigaAM v4**. The Whisper `.en` models only understand English.
 
 | Model | Size | Languages | Best For |
 |-------|------|-----------|----------|
@@ -30,6 +36,7 @@ Speak2 supports multiple Whisper model sizes plus Parakeet for multilingual use:
 | **Whisper small.en** | ~460 MB | English only | Better accuracy |
 | **Whisper large-v3** | ~3 GB | 100+ languages | Best accuracy, multilingual |
 | **Whisper large-v3 turbo** | ~954 MB | 100+ languages | Fast + accurate, multilingual |
+| **Parakeet v2** | ~600 MB | English only | Most accurate Parakeet for English |
 | **Parakeet v3** | ~600 MB | 25 languages | Alternative multilingual option |
 | **GigaAM v4** | ~480 MB | Russian | Best for Russian; punctuation, casing and numbers included |
 
@@ -37,7 +44,9 @@ You can download multiple models and switch between them from the menu bar. Only
 
 ### Model Storage Location
 
-By default, models are stored in `~/Library/Application Support/Speak2/Models/`. You can change this location in **Settings > Models** if you prefer to store large models on an external drive or different location.
+By default, models are stored in `~/Library/Application Support/Speak2Giga/Models/`. You can change this location in **Settings > Models** if you prefer to store large models on an external drive or different location.
+
+Parakeet models are the exception: they stay in `~/Library/Application Support/FluidAudio/`, which Speak2 uses too. Deleting a Parakeet model in one app removes it from the other.
 
 When changing the storage location, you'll be prompted to either move existing models to the new location or start fresh.
 
@@ -48,14 +57,25 @@ When changing the storage location, you'll be prompted to either move existing m
 
 ## Installation
 
-### From DMG (recommended)
-Download the latest .dmg from the [releases](https://github.com/zachswift615/speak2/releases) page and install.
+There are no published releases yet. Until then, build from source, or take the `app-...` artifact of a successful [CI run](https://github.com/artemc/speak2giga/actions/workflows/ci.yml) (requires a GitHub account).
+
+Builds are not notarized by Apple, so macOS blocks a downloaded copy. Move `Speak2Giga.app` to Applications and clear the quarantine flag:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/Speak2Giga.app
+```
+
+### Moving from Speak2
+
+On first launch Speak2Giga copies your history, dictionary and settings from Speak2. Speak2's own data isn't changed. Not copied: downloaded Whisper models, the selected model, and API keys. macOS asks for Accessibility and Microphone access again, because this is a separate app.
+
+If both apps are running, give them different dictation hotkeys, or both will record at once.
 
 ### Build from source
 
 ```bash
-git clone https://github.com/zachswift615/speak2.git
-cd speak2/Speak2
+git clone https://github.com/artemc/speak2giga.git
+cd speak2giga
 
 # Install Metal toolchain (required once for MLX GPU shaders)
 xcodebuild -downloadComponent MetalToolchain
@@ -63,14 +83,20 @@ xcodebuild -downloadComponent MetalToolchain
 # Build
 xcodebuild build -scheme Speak2 -configuration Release -destination 'platform=macOS' \
   -derivedDataPath .derivedData
+
+# Package it as build/Speak2Giga.app
+./scripts/create-app-bundle.sh
+codesign --force --deep --sign - --entitlements Sources/Speak2.entitlements build/Speak2Giga.app
 ```
+
+The Swift target and scheme are still called `Speak2`, to keep merges from the original simple.
 
 > **Note:** You must use `xcodebuild` (not `swift build`) because the MLX dependency requires Xcode's build system to compile Metal shaders. `swift build` will compile but the app will crash at runtime when the built-in LLM feature is used.
 
 ### Run
 
 ```bash
-.derivedData/Build/Products/Release/Speak2
+open build/Speak2Giga.app
 ```
 
 ### Tests
@@ -92,6 +118,8 @@ SPEAK2_AUDIO_HARDWARE_TESTS=1 swift test --filter AudioCaptureHardwareTests
 ## Releasing a New Version
 
 Before building a release, update the version number in two places:
+
+Versions are the Speak2 version this fork is based on plus a fork number, for example `1.11.0.1`.
 
 1. `Sources/Models/AppState.swift` — update `AppState.appVersion` (displayed in **Settings > General > About**)
 2. `Sources/Info.plist` — update `CFBundleShortVersionString` and `CFBundleVersion` (used in the .app bundle for DMG distribution)
@@ -115,15 +143,15 @@ Then click Open System Settings
 
 <img width="468" height="55" alt="image" src="https://github.com/user-attachments/assets/4b80e39e-0dec-4a19-8a6e-517c9fd4d578" />
 
-Then find speak2 in the list and toggle the permission switch on and authenticate with password or fingerprint. If Speak2 is not in the list, click the `+` button and nagivate to your Applications directory where you dragged it to install, and Add Speak2 to the list of apps.
+Then find Speak2Giga in the list and toggle the permission switch on and authenticate with password or fingerprint. If Speak2Giga is not in the list, click the `+` button and navigate to your Applications directory where you dragged it to install, and Add Speak2Giga to the list of apps.
 
 #### Building from source
 
-**Option A:** Add Speak2 directly
+**Option A:** Add Speak2Giga directly
 1. Open **System Settings > Privacy & Security > Accessibility**
 2. Click the **+** button
-3. Press **Cmd+Shift+G** and navigate to the built binary (e.g. `.derivedData/Build/Products/Release/Speak2`)
-4. Select the Speak2 executable and enable it
+3. Press **Cmd+Shift+G** and navigate to `build/Speak2Giga.app`
+4. Select Speak2Giga and enable it
 
 **Option B:** Enable Terminal (easier for development)
 1. Open **System Settings > Privacy & Security > Accessibility**
@@ -135,7 +163,7 @@ Click "Grant" next to Microphone. And click "Allow" on the permission window tha
 
 ### 3. Download Speech Model
 
-Choose a model and click "Download". For most users, **Whisper base.en** (~140MB) is recommended as a good balance of speed and accuracy.
+Choose a model and click "Download". For Russian, choose **GigaAM v4** (~480 MB). For English only, **Whisper base.en** (~140 MB) is a good balance of speed and accuracy.
 
 See the [Speech Recognition Models](#speech-recognition-models) section above for all available options.
 
@@ -143,7 +171,7 @@ See the [Speech Recognition Models](#speech-recognition-models) section above fo
 
 Once all three items show checkmarks, the setup window will indicate completion and you can close it.
 
-> **Note:** Speak2 automatically detects when permissions are granted and will start the hotkey listener without a restart. In rare cases, macOS may not register the permission change immediately - if the hotkey doesn't respond after granting permissions, quit and relaunch Speak2.
+> **Note:** Speak2Giga automatically detects when permissions are granted and will start the hotkey listener without a restart. In rare cases, macOS may not register the permission change immediately - if the hotkey doesn't respond after granting permissions, quit and relaunch Speak2Giga.
 
 ## Usage
 
@@ -155,7 +183,7 @@ The transcribed text is automatically pasted into whatever application text fiel
 
 ### Recording Modes
 
-Speak2 supports two recording modes, configurable in **Settings > General**:
+Speak2Giga supports two recording modes, configurable in **Settings > General**:
 
 | Mode | How It Works |
 |------|-------------|
@@ -182,13 +210,13 @@ All audio capture goes through a single `AudioCaptureService` that converts any 
 
 **Choosing a microphone:** Settings → General → Microphone (also in the menu bar dropdown). "System Default" follows macOS's current input; pick a specific device if macOS keeps choosing the wrong one (when a headset disconnects, macOS can fall back to a silent virtual device such as a conferencing or loopback driver). If the chosen device isn't connected, the system default is used.
 
-The menu bar icon turns orange (and an on-screen "Starting microphone…" panel appears) while the microphone is starting, and red once audio is actually flowing — with Bluetooth headsets that can take a couple of seconds, so wait for red before speaking. To make back-to-back dictations start instantly, set **Keep microphone ready after dictation** in Settings → General → Microphone; the trade-off is that the system's mic-in-use indicator stays on for that window. If a recording contained only digital silence, Speak2 shows an error naming the input device instead of pasting nothing.
+The menu bar icon turns orange (and an on-screen "Starting microphone…" panel appears) while the microphone is starting, and red once audio is actually flowing — with Bluetooth headsets that can take a couple of seconds, so wait for red before speaking. To make back-to-back dictations start instantly, set **Keep microphone ready after dictation** in Settings → General → Microphone; the trade-off is that the system's mic-in-use indicator stays on for that window. If a recording contained only digital silence, Speak2Giga shows an error naming the input device instead of pasting nothing.
 
-**Debugging audio problems:** `defaults write com.zachswift.speak2 debugSaveRecordings -bool YES` keeps the last five raw recordings in `~/Library/Application Support/Speak2/debug-recordings/`.
+**Debugging audio problems:** `defaults write io.github.artemc.speak2giga debugSaveRecordings -bool YES` keeps the last five raw recordings in `~/Library/Application Support/Speak2Giga/debug-recordings/`.
 
 ### Menu Bar
 
-Speak2 runs as a menu bar app (no dock icon). Look for the microphone icon:
+Speak2Giga runs as a menu bar app (no dock icon). Look for the microphone icon:
 
 - **White/Black (depending on macOS theme)** - Idle, ready to record
 - **Yellow spinning arrows** - Loading model
@@ -226,7 +254,7 @@ Sometimes external keyboards don't send the function key reliably. In that case,
 
 Click **Settings...** (⌘,) from the menu bar to open the unified settings window with five tabs:
 
-- **General** - Hotkey configuration, recording mode (hold/toggle), microphone selection and keep-ready window, live transcription toggle, permissions, launch at login
+- **General** - Hotkey configuration, copy-last hotkey, recording mode (hold/toggle), microphone selection and keep-ready window, live transcription toggle, permissions, launch at login
 - **Models** - Download, manage, and delete speech recognition models; configure storage location
 - **Dictionary** - Manage your personal dictionary (add, edit, import/export words)
 - **History** - Browse, search, and export your transcription history
@@ -237,7 +265,7 @@ Click **Add Word...** from the menu bar for quick dictionary word addition witho
 
 #### Personal Dictionary
 
-Speak2 includes a personal dictionary feature that helps improve transcription accuracy for names, technical terms, industry jargon, and unique spellings.
+Speak2Giga includes a personal dictionary feature that helps improve transcription accuracy for names, technical terms, industry jargon, and unique spellings.
 
 **Accessing the Dictionary:**
 - Click the menu bar icon → **Add Word...** for quick word addition
@@ -293,7 +321,7 @@ For most words, you won't need the pronunciation field - phonetic matching will 
 
 You can also add words directly from any application:
 1. Select/highlight any text
-2. Right-click → **Services** → **Add to Speak2 Dictionary**
+2. Right-click → **Services** → **Add to Speak2Giga Dictionary**
 3. Choose to add as a new word or as an alias to an existing word
 
 > **Note:** The service may require logging out and back in to appear after first install.
@@ -304,7 +332,7 @@ The dictionary can be exported to JSON and imported on another machine via **Set
 
 #### Transcription History
 
-Speak2 keeps a history of your last 500 transcriptions, grouped by date (Today, Yesterday, Last 7 Days, etc.).
+Speak2Giga keeps a history of your last 500 transcriptions, grouped by date (Today, Yesterday, Last 7 Days, etc.).
 
 - Open **Settings > History** to browse, search, and export your transcription history
 - Press **Ctrl+Option+C** in any app to copy your most recent transcription, then paste it wherever you need it. Change or turn off the hotkey in **Settings > General**. The same action is in the menu bar as **Copy Last Transcription**.
@@ -313,11 +341,11 @@ Speak2 keeps a history of your last 500 transcriptions, grouped by date (Today, 
 - Long transcriptions show a "Show More" toggle to expand the full text
 - Each entry records the text, timestamp, model used, language, and audio length
 
-History is stored locally at `~/Library/Application Support/Speak2/transcription_history.json`.
+History is stored locally at `~/Library/Application Support/Speak2Giga/transcription_history.json`.
 
 #### AI Text Refinement
 
-Speak2 can optionally clean up transcribed text using an LLM before pasting. This removes filler words, false starts, repetitions, and verbal noise - entirely on-device, no cloud required.
+Speak2Giga can optionally clean up transcribed text using an LLM before pasting. This removes filler words, false starts, repetitions, and verbal noise - entirely on-device, no cloud required.
 
 Open **Settings > AI Refine** to choose a mode:
 
@@ -325,7 +353,7 @@ Open **Settings > AI Refine** to choose a mode:
 |------|-------------|
 | **Off** | No refinement - raw transcription is pasted directly |
 | **Built-in (recommended)** | Downloads a small LLM (~1.1 GB) that runs locally via MLX |
-| **External Server (Ollama)** | Sends text to a local Ollama instance for processing |
+| **External Server** | Sends text to Ollama or any OpenAI-compatible server |
 
 **Built-in mode:**
 
@@ -346,7 +374,7 @@ For users who prefer to use their own model via [Ollama](https://ollama.com):
 
 **How it works:**
 
-After transcription (and dictionary post-processing), the text is sent to the selected LLM with a cleanup prompt. The refined result is pasted instead of the raw transcription. If refinement fails for any reason, Speak2 silently falls back to the original transcription so dictation is never interrupted.
+After transcription (and dictionary post-processing), the text is sent to the selected LLM with a cleanup prompt. The refined result is pasted instead of the raw transcription. If refinement fails for any reason, Speak2Giga silently falls back to the original transcription so dictation is never interrupted.
 
 During refinement the menu bar icon shows a **purple sparkles** symbol and the status reads "Refining with AI...".
 
@@ -357,13 +385,14 @@ The default prompt instructs the model to clean up transcription without adding 
 #### Launch at Login
 Toggle this option in **Settings > General**.
 
-#### Quit Speak2
-Click the menu bar icon and click "Quit Speak2".
+#### Quit Speak2Giga
+Click the menu bar icon and click "Quit Speak2Giga".
 
 ## How It Works
 
+- **CopyLastHotkey** - Global hotkey that copies the latest transcription, registered through Carbon
 - **HotkeyManager** - Detects hotkey press/release (hold mode) or double-press (toggle mode) using CGEvent tap
-- **AudioRecorder** - Captures microphone audio at 16kHz mono PCM via AVAudioEngine
+- **AudioCaptureService** - Captures microphone audio at 16kHz mono PCM via AVAudioEngine
 - **ModelManager** - Handles model downloading, loading, switching, and dispatching to the active engine
 - **WhisperTranscriber** - Runs WhisperKit on-device for speech-to-text (supports streaming and file-based transcription)
 - **GigaAMTranscriber** - Runs Sber's GigaAM v4 through Core ML on the CPU and GPU; long recordings are split at pauses
@@ -376,14 +405,14 @@ Click the menu bar icon and click "Quit Speak2".
 - **TranscriptionHistoryStorage** - Persists transcription history to local JSON (up to 500 entries)
 - **TextInjector** - Copies transcription to clipboard, simulates Cmd+V to paste, then restores original clipboard contents
 
-Both transcription engines implement a `StreamingTranscriptionEngine` protocol for live transcription, using a custom AVAudioEngine-based sliding-window approach for real-time results. A word-level diff algorithm separates confirmed from unconfirmed text in the overlay.
+All transcription engines implement a `StreamingTranscriptionEngine` protocol for live transcription, using a custom AVAudioEngine-based sliding-window approach for real-time results. A word-level diff algorithm separates confirmed from unconfirmed text in the overlay.
 
 The selected model stays loaded in memory (~300-600MB RAM depending on model) for instant transcription.
 
 ## Tips
 
 - Speak naturally with punctuation inflection - Whisper handles periods, commas, and question marks based on your tone
-- Keep recordings under 30 seconds for best performance
+- GigaAM takes up to 30 seconds at a time. Longer recordings are split at pauses, so pause now and then in long dictations
 - First transcription may be slightly slower as the model warms up
 - Enable live transcription to see your words as you speak - useful for catching errors early
 - Add frequently used names and technical terms to your personal dictionary for better accuracy
@@ -393,28 +422,21 @@ The selected model stays loaded in memory (~300-600MB RAM depending on model) fo
 
 ## Troubleshooting
 
-### Model won't load or keeps re-downloading
+### Model won't load
 
-If you upgraded from an earlier version of Speak2, your models may have been stored at a legacy location (`~/Documents/huggingface`). The app attempts to migrate these automatically, but if you experience issues:
-
-**Quick fix:**
 1. Open **Settings > Models**
 2. Delete the affected model (trash icon)
-3. Re-download it
+3. Download it again
 
-**Manual cleanup (if needed):**
+A GigaAM download that was interrupted or damaged is discarded, so you can simply start it again.
+
+### How fast is GigaAM on this Mac?
+
+Each pass logs its timing, never the text:
+
 ```bash
-# Remove any orphaned model files at the old location
-rm -rf ~/Documents/huggingface
-
-# Remove incorrectly migrated files (if present)
-rm -rf ~/Library/Application\ Support/Speak2/Models/huggingface
-
-# Reset migration flag to trigger fresh migration on next launch
-defaults delete com.zachswift.speak2 didAttemptLegacyMigrationV2
+log show --last 10m --predicate 'subsystem == "io.github.artemc.speak2giga"'
 ```
-
-Then restart Speak2. If you had models at the legacy location, they'll be migrated to the correct path.
 
 ### Model shows as downloaded but won't transcribe
 
@@ -422,15 +444,12 @@ Try clicking on the model in **Settings > Models** to reload it. If that doesn't
 
 ### Hotkey doesn't work after granting permissions
 
-Speak2 automatically detects permission changes and starts the hotkey listener. If the hotkey still doesn't respond after granting both Accessibility and Microphone permissions, quit and relaunch Speak2. macOS occasionally requires a restart for CGEvent tap permissions to take effect.
-
-### Multilingual model translating instead of transcribing
-
-If a multilingual Whisper model (large-v3, large-v3 turbo) is translating your speech to English instead of transcribing it in the original language, this has been fixed in v1.5.0. Update to the latest version.
+Speak2Giga automatically detects permission changes and starts the hotkey listener. If the hotkey still doesn't respond after granting both Accessibility and Microphone permissions, quit and relaunch Speak2Giga. macOS occasionally requires a restart for CGEvent tap permissions to take effect.
 
 ## Known Limitations
 
 - Parakeet model takes ~20-30 seconds to load on first use (compiling neural engine model)
+- GigaAM v4 is offered for Russian only, and always processes a full 30-second window, so short phrases take about as long as longer ones
 - Uses clipboard for text injection (briefly swaps clipboard contents, then restores them)
 - fn key detection requires Accessibility permission
 - Only tested on Apple Silicon Macs
@@ -449,8 +468,8 @@ If a multilingual Whisper model (large-v3, large-v3 turbo) is translating your s
 
 ## See Also
 
-- **[Listen2](https://apps.apple.com/us/app/listen-2-reader/id6755753624)** — On-device text-to-speech for macOS. The companion to Speak2.
+- **[Listen2](https://apps.apple.com/us/app/listen-2-reader/id6755753624)** — On-device text-to-speech for macOS. By the author of the original Speak2.
 
 ## License
 
-MIT
+MIT. The original Speak2 is by Zach Swift, who states the MIT license in its README. Licenses of the GigaAM model and its Core ML port are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

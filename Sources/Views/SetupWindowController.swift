@@ -20,7 +20,7 @@ class SetupWindowController {
         hostingController.sizingOptions = [.minSize]
 
         let window = NSWindow(contentViewController: hostingController)
-        window.title = "Speak2 Setup"
+        window.title = "Speak2Giga Setup"
         window.styleMask = [.titled, .closable, .resizable]
         let screenHeight = NSScreen.main?.visibleFrame.height ?? 800
         window.setContentSize(NSSize(width: 520, height: min(780, screenHeight - 80)))

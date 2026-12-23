@@ -3,7 +3,7 @@ import FluidAudio
 import Foundation
 import os
 
-private let gigaamLog = Logger(subsystem: "speak2", category: "gigaam")
+private let gigaamLog = Logger(subsystem: AppInfo.bundleID, category: "gigaam")
 
 /// Owns the model on its own actor, so a running pass never blocks `GigaAMTranscriber` from stopping
 /// the microphone.

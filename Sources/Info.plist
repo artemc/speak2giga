@@ -4,20 +4,24 @@
 <dict>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
+    <key>CFBundleExecutable</key>
+    <string>Speak2Giga</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
     <key>CFBundleName</key>
-    <string>Speak2</string>
+    <string>Speak2Giga</string>
     <key>CFBundleIdentifier</key>
-    <string>com.zachswift.speak2</string>
+    <string>io.github.artemc.speak2giga</string>
     <key>CFBundleVersion</key>
-    <string>1.11.0</string>
+    <string>1.11.0.1</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.11.0</string>
+    <string>1.11.0.1</string>
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
     <key>LSUIElement</key>
     <true/>
     <key>NSMicrophoneUsageDescription</key>
-    <string>Speak2 needs microphone access to transcribe your voice into text.</string>
+    <string>Speak2Giga needs microphone access to transcribe your voice into text.</string>
     <key>NSPrincipalClass</key>
     <string>NSApplication</string>
     <key>NSServices</key>
@@ -26,12 +30,12 @@
             <key>NSMenuItem</key>
             <dict>
                 <key>default</key>
-                <string>Add to Speak2 Dictionary</string>
+                <string>Add to Speak2Giga Dictionary</string>
             </dict>
             <key>NSMessage</key>
             <string>addToDictionary</string>
             <key>NSPortName</key>
-            <string>Speak2</string>
+            <string>Speak2Giga</string>
             <key>NSSendTypes</key>
             <array>
                 <string>public.plain-text</string>

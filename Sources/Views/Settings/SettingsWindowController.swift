@@ -23,7 +23,7 @@ class SettingsWindowController: NSObject {
         let hostingController = NSHostingController(rootView: settingsView)
 
         let newWindow = NSWindow(contentViewController: hostingController)
-        newWindow.title = "Speak2 Settings"
+        newWindow.title = "Speak2Giga Settings"
         newWindow.styleMask = [.titled, .closable, .resizable, .miniaturizable]
         newWindow.setContentSize(NSSize(width: 800, height: 550))
         newWindow.minSize = NSSize(width: 750, height: 500)
