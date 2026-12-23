@@ -2,15 +2,14 @@ import Foundation
 
 class DictionaryStorage {
     private var fileURL: URL {
-        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        let speak2Dir = appSupport.appendingPathComponent("Speak2")
+        let supportDir = AppInfo.supportDirectory
 
         // Create directory if needed
-        if !FileManager.default.fileExists(atPath: speak2Dir.path) {
-            try? FileManager.default.createDirectory(at: speak2Dir, withIntermediateDirectories: true)
+        if !FileManager.default.fileExists(atPath: supportDir.path) {
+            try? FileManager.default.createDirectory(at: supportDir, withIntermediateDirectories: true)
         }
 
-        return speak2Dir.appendingPathComponent("personal_dictionary.json")
+        return supportDir.appendingPathComponent("personal_dictionary.json")
     }
 
     func load() -> [DictionaryEntry] {

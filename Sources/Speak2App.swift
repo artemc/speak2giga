@@ -332,7 +332,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: - Services Provider
 
-    /// Handle the "Add to Speak2 Dictionary" service from right-click menu
+    /// Handle the "Add to Speak2Giga Dictionary" service from right-click menu
     @objc func addToDictionary(_ pboard: NSPasteboard, userData: String?, error: AutoreleasingUnsafeMutablePointer<NSString?>) {
         guard let text = pboard.string(forType: .string), !text.isEmpty else {
             error.pointee = "No text selected" as NSString

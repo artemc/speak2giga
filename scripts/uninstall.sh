@@ -1,27 +1,27 @@
 #!/bin/bash
 #
-# Speak2 Uninstaller
-# Removes Speak2 app data and downloaded models
-#
+# Speak2Giga Uninstaller
+# Removes the app, its data and the models in its own folder.
+# Leaves shared folders alone: the original Speak2 and other apps may use them.
 
-echo "Speak2 Uninstaller"
-echo "=================="
+set -e
+
+APP_PATH="/Applications/Speak2Giga.app"
+DATA_DIR="$HOME/Library/Application Support/Speak2Giga"
+BUNDLE_ID="io.github.artemc.speak2giga"
+
+echo "Speak2Giga Uninstaller"
+echo "======================"
 echo ""
-
-# Check if running from correct location
-APP_PATH="/Applications/Speak2.app"
-
-# Items to remove
-HUGGINGFACE_DIR="$HOME/Documents/huggingface"
-FLUIDAUDIO_DIR="$HOME/Library/Application Support/FluidAudio"
-PREFS_FILE="$HOME/Library/Preferences/com.zachswift.speak2.plist"
-
 echo "This will remove:"
-echo "  • Speak2.app from /Applications (if present)"
-echo "  • WhisperKit models (~140MB) from ~/Documents/huggingface"
-echo "  • Parakeet models (~600MB) from ~/Library/Application Support/FluidAudio"
-echo "  • Speak2 preferences"
-echo "  • Login item registration"
+echo "  • $APP_PATH"
+echo "  • $DATA_DIR (history, dictionary, downloaded models)"
+echo "  • Speak2Giga preferences"
+echo ""
+echo "This will NOT remove:"
+echo "  • Parakeet models in ~/Library/Application Support/FluidAudio (shared with Speak2)"
+echo "  • The AI Refine model in ~/Library/Caches/huggingface"
+echo "  • Models in a custom storage folder, if you chose one"
 echo ""
 
 read -p "Continue? (y/N) " -n 1 -r
@@ -32,43 +32,10 @@ if [[ ! $REPLY =~ ^[Yy]$ ]]; then
     exit 0
 fi
 
-echo ""
+osascript -e 'tell application id "io.github.artemc.speak2giga" to quit' 2>/dev/null || true
 
-# Remove app
-if [ -d "$APP_PATH" ]; then
-    echo "Removing Speak2.app..."
-    rm -rf "$APP_PATH"
-else
-    echo "Speak2.app not found in /Applications (skipping)"
-fi
-
-# Remove WhisperKit models
-if [ -d "$HUGGINGFACE_DIR" ]; then
-    echo "Removing WhisperKit models..."
-    rm -rf "$HUGGINGFACE_DIR"
-else
-    echo "No WhisperKit models found (skipping)"
-fi
-
-# Remove FluidAudio/Parakeet models
-if [ -d "$FLUIDAUDIO_DIR" ]; then
-    echo "Removing Parakeet models..."
-    rm -rf "$FLUIDAUDIO_DIR"
-else
-    echo "No Parakeet models found (skipping)"
-fi
-
-# Remove preferences
-if [ -f "$PREFS_FILE" ]; then
-    echo "Removing preferences..."
-    rm -f "$PREFS_FILE"
-else
-    echo "No preferences file found (skipping)"
-fi
-
-# Remove from login items (best effort - may already be gone with app)
-echo "Removing from login items..."
-osascript -e 'tell application "System Events" to delete login item "Speak2"' 2>/dev/null || true
+rm -rf "$APP_PATH" "$DATA_DIR"
+defaults delete "$BUNDLE_ID" 2>/dev/null || true
 
 echo ""
-echo "Speak2 has been uninstalled."
+echo "Speak2Giga has been uninstalled."

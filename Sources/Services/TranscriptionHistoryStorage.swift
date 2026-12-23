@@ -5,15 +5,14 @@ class TranscriptionHistoryStorage {
     private static let maxTextLength = 10_000  // Prevent huge transcriptions from bloating file
 
     private var fileURL: URL {
-        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        let speak2Dir = appSupport.appendingPathComponent("Speak2")
+        let supportDir = AppInfo.supportDirectory
 
         // Create directory if needed
-        if !FileManager.default.fileExists(atPath: speak2Dir.path) {
-            try? FileManager.default.createDirectory(at: speak2Dir, withIntermediateDirectories: true)
+        if !FileManager.default.fileExists(atPath: supportDir.path) {
+            try? FileManager.default.createDirectory(at: supportDir, withIntermediateDirectories: true)
         }
 
-        return speak2Dir.appendingPathComponent("transcription_history.json")
+        return supportDir.appendingPathComponent("transcription_history.json")
     }
 
     func load() -> [TranscriptionHistoryEntry] {

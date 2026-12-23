@@ -199,7 +199,7 @@ struct GeneralSettingsView: View {
 
                 // Startup Section
                 SettingsSection(title: "Startup") {
-                    Toggle("Launch Speak2 at Login", isOn: $launchAtLogin)
+                    Toggle("Launch Speak2Giga at Login", isOn: $launchAtLogin)
                         .onChange(of: launchAtLogin) { _, newValue in
                             setLaunchAtLogin(newValue)
                         }
@@ -284,7 +284,7 @@ struct GeneralSettingsView: View {
                                 .foregroundStyle(.secondary)
                         }
 
-                        Text("How long Speak2 waits before restoring your original clipboard after pasting. Increase this (e.g. 500–1000ms) if you paste into remote/SSH terminals and sometimes see the original clipboard contents appear instead of your transcription. Range: \(TextInjector.minFallbackDelayMs)–\(TextInjector.maxFallbackDelayMs)ms.")
+                        Text("How long Speak2Giga waits before restoring your original clipboard after pasting. Increase this (e.g. 500–1000ms) if you paste into remote/SSH terminals and sometimes see the original clipboard contents appear instead of your transcription. Range: \(TextInjector.minFallbackDelayMs)–\(TextInjector.maxFallbackDelayMs)ms.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -293,7 +293,7 @@ struct GeneralSettingsView: View {
                 // About Section
                 SettingsSection(title: "About") {
                     HStack {
-                        Text("Speak2")
+                        Text("Speak2Giga")
                             .fontWeight(.medium)
                         Spacer()
                         Text("v\(AppState.appVersion)")

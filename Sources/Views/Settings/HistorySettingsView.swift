@@ -191,7 +191,7 @@ struct HistorySettingsView: View {
 
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.json]
-        panel.nameFieldStringValue = "speak2_history.json"
+        panel.nameFieldStringValue = "speak2giga_history.json"
 
         if panel.runModal() == .OK, let url = panel.url {
             try? data.write(to: url)
