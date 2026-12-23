@@ -5,6 +5,7 @@ import ServiceManagement
 
 extension Notification.Name {
     static let openSetupWindow = Notification.Name("openSetupWindow")
+    static let copyLastTranscription = Notification.Name("copyLastTranscription")
 }
 
 @MainActor
@@ -180,6 +181,15 @@ class StatusBarController {
         quickAddItem.target = self
         menu.addItem(quickAddItem)
 
+        // Copy last transcription
+        let copyLastItem = NSMenuItem(
+            title: "Copy Last Transcription",
+            action: #selector(copyLastTranscription),
+            keyEquivalent: ""
+        )
+        copyLastItem.target = self
+        menu.addItem(copyLastItem)
+
         // History
         let historyItem = NSMenuItem(
             title: "History...",
@@ -287,6 +297,10 @@ class StatusBarController {
 
     @objc private func openDictionary() {
         NotificationCenter.default.post(name: .openDictionaryWindow, object: nil)
+    }
+
+    @objc private func copyLastTranscription() {
+        NotificationCenter.default.post(name: .copyLastTranscription, object: nil)
     }
 
     @objc private func openHistory() {

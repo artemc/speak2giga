@@ -23,6 +23,16 @@ class AudioFeedbackManager {
         playSound(at: endRecordPath)
     }
 
+    /// Confirm that text was copied to the clipboard.
+    func playCopied() {
+        NSSound(named: "Pop")?.play()
+    }
+
+    /// There was nothing to copy.
+    func playNothingToCopy() {
+        NSSound.beep()
+    }
+
     private func playSound(at path: String) {
         let url = URL(fileURLWithPath: path)
         guard FileManager.default.fileExists(atPath: path) else {

@@ -302,6 +302,7 @@ The dictionary can be exported to JSON and imported on another machine via **Set
 Speak2 keeps a history of your last 500 transcriptions, grouped by date (Today, Yesterday, Last 7 Days, etc.).
 
 - Open **Settings > History** to browse, search, and export your transcription history
+- Press **Ctrl+Option+C** in any app to copy your most recent transcription, then paste it wherever you need it. Change or turn off the hotkey in **Settings > General**. The same action is in the menu bar as **Copy Last Transcription**.
 - Click the copy icon on any entry to copy it to your clipboard
 - Use the model filter dropdown to show only transcriptions from a specific model
 - Long transcriptions show a "Show More" toggle to expand the full text

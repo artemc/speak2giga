@@ -8,6 +8,7 @@ struct GeneralSettingsView: View {
     @State private var isToggleMode: Bool = HotkeyOption.isToggleMode
     @State private var launchAtLogin: Bool = false
     @State private var isCapturingKey = false
+    @State private var isCapturingCopyKey = false
     @State private var customCombos: [CustomHotkeyCombo] = HotkeyOption.savedCustomCombos
     @State private var activeComboId: UUID? = HotkeyOption.savedActiveCustomComboId
 
@@ -128,6 +129,7 @@ struct GeneralSettingsView: View {
                             .padding(.top, 4)
                         } else {
                             Button {
+                                isCapturingCopyKey = false
                                 isCapturingKey = true
                                 NotificationCenter.default.post(name: .hotkeyCaptureModeChanged, object: nil, userInfo: ["capturing": true])
                             } label: {
@@ -183,6 +185,16 @@ struct GeneralSettingsView: View {
                                 .foregroundStyle(.secondary)
                         }
                     }
+                }
+
+                // Copy last transcription
+                SettingsSection(title: "Copy Last Transcription") {
+                    CopyLastHotkeySettings(
+                        isCapturing: $isCapturingCopyKey,
+                        dictationHotkey: selectedHotkey,
+                        dictationCombo: customCombos.first { $0.id == activeComboId },
+                        onBeginCapture: { isCapturingKey = false }
+                    )
                 }
 
                 // Startup Section
@@ -301,8 +313,9 @@ struct GeneralSettingsView: View {
             activeComboId = HotkeyOption.savedActiveCustomComboId
         }
         .onDisappear {
-            if isCapturingKey {
+            if isCapturingKey || isCapturingCopyKey {
                 isCapturingKey = false
+                isCapturingCopyKey = false
                 NotificationCenter.default.post(name: .hotkeyCaptureModeChanged, object: nil, userInfo: ["capturing": false])
             }
         }
@@ -329,8 +342,9 @@ struct GeneralSettingsView: View {
     // MARK: - Actions
 
     private func selectPreset(_ option: HotkeyOption) {
-        if isCapturingKey {
+        if isCapturingKey || isCapturingCopyKey {
             isCapturingKey = false
+            isCapturingCopyKey = false
             NotificationCenter.default.post(name: .hotkeyCaptureModeChanged, object: nil, userInfo: ["capturing": false])
         }
         selectedHotkey = option
@@ -343,8 +357,9 @@ struct GeneralSettingsView: View {
     }
 
     private func selectCustomCombo(_ combo: CustomHotkeyCombo) {
-        if isCapturingKey {
+        if isCapturingKey || isCapturingCopyKey {
             isCapturingKey = false
+            isCapturingCopyKey = false
             NotificationCenter.default.post(name: .hotkeyCaptureModeChanged, object: nil, userInfo: ["capturing": false])
         }
         selectedHotkey = .custom

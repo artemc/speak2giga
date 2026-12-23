@@ -107,6 +107,17 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             object: nil
         )
 
+        // Copy the last transcription, from the menu or the global hotkey
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleCopyLastTranscription),
+            name: .copyLastTranscription,
+            object: nil
+        )
+        CopyLastHotkey.shared.start {
+            NotificationCenter.default.post(name: .copyLastTranscription, object: nil)
+        }
+
         // Observe setup completion to start dictation
         observeSetupCompletion()
 
@@ -159,9 +170,20 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    @objc private func handleCopyLastTranscription() {
+        Task { @MainActor in
+            if appState.historyState.copyLastToClipboard() {
+                AudioFeedbackManager.shared.playCopied()
+            } else {
+                AudioFeedbackManager.shared.playNothingToCopy()
+            }
+        }
+    }
+
     @objc private func handleCaptureModeChanged(_ notification: Notification) {
         let capturing = notification.userInfo?["capturing"] as? Bool ?? false
         Task { @MainActor in
+            CopyLastHotkey.shared.setSuspended(capturing)
             if capturing {
                 dictationController?.suspendHotkey()
             } else {

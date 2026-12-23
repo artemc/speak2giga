@@ -153,6 +153,15 @@ class TranscriptionHistoryState: ObservableObject {
         storage.exportToJSON(entries)
     }
 
+    /// Copy the most recent transcription to the clipboard.
+    /// - Returns: false if there is nothing to copy. That includes history being turned off: the
+    ///   newest stored entry would then be an old one, not what was just dictated.
+    func copyLastToClipboard() -> Bool {
+        guard Self.historyEnabled, let last = entries.first else { return false }
+        copyToClipboard(last)
+        return true
+    }
+
     /// Copy text to clipboard
     func copyToClipboard(_ entry: TranscriptionHistoryEntry) {
         NSPasteboard.general.clearContents()
