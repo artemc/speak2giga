@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+
+jobs:
+  build-and-test:
+    runs-on: macos-15
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Swift packages
+        uses: actions/cache@v4
+        with:
+          path: .derivedData/SourcePackages
+          key: spm-${{ runner.os }}-${{ hashFiles('Package.resolved') }}
+
+      # MLX compiles Metal shaders; Xcode 26 ships that toolchain separately.
+      - name: Install Metal toolchain
+        run: xcodebuild -downloadComponent MetalToolchain
+
+      - name: Test
+        run: |
+          set -o pipefail
+          # SwiftPM names the scheme that includes tests differently depending on the product count.
+          schemes=$(xcodebuild -list -derivedDataPath .derivedData)
+          echo "$schemes"
+          scheme=Speak2
+          if grep -q 'Speak2-Package' <<<"$schemes"; then scheme=Speak2-Package; fi
+          xcodebuild test -scheme "$scheme" -destination 'platform=macOS,arch=arm64' \
+            -derivedDataPath .derivedData
+
+      - name: Build Release
+        run: |
+          xcodebuild build -scheme Speak2 -configuration Release -destination 'platform=macOS' \
+            -derivedDataPath .derivedData SWIFT_COMPILATION_MODE=wholemodule
+
+      - name: Create app bundle
+        run: |
+          bash scripts/create-app-bundle.sh
+          # Ad-hoc signature: enough to run a test build, but permissions reset with every build.
+          codesign --force --deep --sign - --entitlements Sources/Speak2.entitlements build/*.app
+          codesign --verify --verbose build/*.app
+          # ditto keeps the executable bit and bundle structure, which the artifact zip would lose.
+          ditto -c -k --keepParent build/*.app build/app.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-${{ github.sha }}
+          path: build/app.zip
+          retention-days: 14
