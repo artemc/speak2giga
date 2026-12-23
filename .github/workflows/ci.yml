@@ -38,7 +38,7 @@ jobs:
         run: |
           set -o pipefail
           # SwiftPM names the scheme that includes tests differently depending on the product count.
-          schemes=$(xcodebuild -list -derivedDataPath .derivedData)
+          schemes=$(xcodebuild -list)
           echo "$schemes"
           scheme=Speak2
           if grep -q 'Speak2-Package' <<<"$schemes"; then scheme=Speak2-Package; fi
@@ -112,6 +112,6 @@ jobs:
       - name: Compile tests for Apple Silicon
         run: |
           scheme=Speak2
-          if xcodebuild -list -derivedDataPath .derivedData | grep 'Speak2-Package' >/dev/null; then scheme=Speak2-Package; fi
+          if xcodebuild -list | grep 'Speak2-Package' >/dev/null; then scheme=Speak2-Package; fi
           xcodebuild build-for-testing -scheme "$scheme" -destination 'generic/platform=macOS' \
             ARCHS=arm64 ONLY_ACTIVE_ARCH=NO -derivedDataPath .derivedData

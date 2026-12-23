@@ -50,7 +50,7 @@ jobs:
         run: |
           set -o pipefail
           scheme=Speak2
-          if xcodebuild -list -derivedDataPath .derivedData | grep 'Speak2-Package' >/dev/null; then scheme=Speak2-Package; fi
+          if xcodebuild -list | grep 'Speak2-Package' >/dev/null; then scheme=Speak2-Package; fi
           # xcodebuild passes TEST_RUNNER_* to the test process without the prefix
           TEST_RUNNER_GIGAAM_SAMPLES="$RUNNER_TEMP/samples" xcodebuild test -scheme "$scheme" \
             -destination 'platform=macOS,arch=arm64' -derivedDataPath .derivedData \
