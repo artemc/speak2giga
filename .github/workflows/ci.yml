@@ -45,15 +45,10 @@ jobs:
           xcodebuild test -scheme "$scheme" -destination 'platform=macOS,arch=arm64' \
             -derivedDataPath .derivedData
 
-  # Always built for Apple Silicon, but on both kinds of Mac: GitHub is often out of one of them,
-  # and a job that gets no machine is dropped after about 15 minutes.
+  # Built for Apple Silicon on an Intel Mac, so that it doesn't queue for the same machines as the tests.
   # Independent of the tests, so it runs alongside them.
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [macos-26, macos-26-intel]
-    runs-on: ${{ matrix.runner }}
+    runs-on: macos-26-intel
     timeout-minutes: 60
 
     steps:
@@ -87,7 +82,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: app-${{ matrix.runner }}-${{ github.sha }}
+          name: app-${{ github.sha }}
           path: build/app.zip
           retention-days: 14
 

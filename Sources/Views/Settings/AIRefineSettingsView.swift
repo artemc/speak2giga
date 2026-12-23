@@ -67,7 +67,7 @@ struct AIRefineSettingsView: View {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text("Qwen 2.5 1.5B Instruct")
                                         .fontWeight(.medium)
-                                    Text("~1.1 GB download")
+                                    Text("~880 MB download")
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
                                 }

@@ -5,9 +5,7 @@ APP_NAME="Speak2Giga"
 BUILD_DIR="build"
 APP_BUNDLE="$BUILD_DIR/$APP_NAME.app"
 
-# Get version from git tag or default
-VERSION="${GITHUB_REF_NAME:-v1.0.0}"
-VERSION="${VERSION#v}"  # Remove 'v' prefix if present
+VERSION="${1:?usage: create-dmg.sh <version>}"
 
 DMG_NAME="$APP_NAME-v$VERSION.dmg"
 DMG_PATH="$BUILD_DIR/$DMG_NAME"

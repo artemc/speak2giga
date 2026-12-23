@@ -44,13 +44,13 @@ enum TranscriptionModel: String, CaseIterable {
 
     var estimatedSize: String {
         switch self {
-        case .whisperTinyEn: return "~75 MB"
-        case .whisperBaseEn: return "~140 MB"
-        case .whisperSmallEn: return "~460 MB"
-        case .whisperLargeV3: return "~3 GB"
-        case .whisperLargeV3Turbo: return "~954 MB"
-        case .parakeetV2: return "~600 MB"
-        case .parakeetV3: return "~600 MB"
+        case .whisperTinyEn: return "~150 MB"
+        case .whisperBaseEn: return "~150 MB"
+        case .whisperSmallEn: return "~490 MB"
+        case .whisperLargeV3: return "~3.1 GB"
+        case .whisperLargeV3Turbo: return "~1.1 GB"
+        case .parakeetV2: return "~460 MB"
+        case .parakeetV3: return "~480 MB"
         case .gigaamV4: return "~480 MB"
         }
     }
@@ -446,7 +446,7 @@ class AppState: ObservableObject {
         Speak2Import.runIfNeeded()
         return AppState()
     }()
-    static let appVersion = "1.11.0.1"
+    static let appVersion = "2.0.0"
 
     @Published var recordingState: RecordingState = .idle
     @Published var isModelLoaded: Bool = false

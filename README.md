@@ -2,7 +2,7 @@
 
 Local voice dictation for macOS. Hold the fn key (configurable) to speak, release to transcribe. Works with any application.
 
-100% on-device using [GigaAM](https://github.com/salute-developers/GigaAM), [WhisperKit](https://github.com/argmaxinc/WhisperKit) or [Parakeet](https://github.com/FluidInference/FluidAudio) - no cloud services, no data leaves your Mac.
+Speech is recognized on your Mac using [GigaAM](https://github.com/salute-developers/GigaAM), [WhisperKit](https://github.com/argmaxinc/WhisperKit) or [Parakeet](https://github.com/FluidInference/FluidAudio). Audio never leaves it.
 
 Speak2Giga is a fork of [Speak2](https://github.com/zachswift615/speak2) by Zach Swift, made for dictating in Russian. It adds:
 
@@ -18,12 +18,12 @@ It installs next to the original Speak2 under its own name. For everything the t
 - **Live transcription overlay** - See your words appear in real time as you speak
 - **Any microphone** - Built-in mic, USB interfaces (multi-channel too), AirPods and other Bluetooth headsets; pick a device or follow the system default, and survive device switches mid-dictation
 - **Multiple speech engines** - GigaAM v4, WhisperKit (5 model sizes), Parakeet v2 and v3
-- **AI text refinement** - Built-in LLM or Ollama cleans up filler words and false starts
+- **AI text refinement** - A built-in LLM, Ollama or any OpenAI-compatible server cleans up filler words and false starts
 - **Personal dictionary** - Phonetic matching corrects names, jargon, and technical terms
 - **Transcription history** - Browse, search, and export your last 500 transcriptions
 - **Custom hotkeys** - Fn, Right Option, Right Command, Hyper Key, or any custom key combo
 - **Clipboard restoration** - Automatically restores your clipboard after pasting
-- **100% private** - Everything runs locally on Apple Silicon, nothing leaves your Mac
+- **Private** - Speech recognition runs locally on Apple Silicon. Text leaves your Mac only if you connect AI refinement to an external server
 
 ## Speech Recognition Models
 
@@ -31,35 +31,50 @@ For Russian, choose **GigaAM v4**. The Whisper `.en` models only understand Engl
 
 | Model | Size | Languages | Best For |
 |-------|------|-----------|----------|
-| **Whisper tiny.en** | ~75 MB | English only | Fastest, lowest resource usage |
-| **Whisper base.en** | ~140 MB | English only | Recommended balance of speed/accuracy |
-| **Whisper small.en** | ~460 MB | English only | Better accuracy |
-| **Whisper large-v3** | ~3 GB | 100+ languages | Best accuracy, multilingual |
-| **Whisper large-v3 turbo** | ~954 MB | 100+ languages | Fast + accurate, multilingual |
-| **Parakeet v2** | ~600 MB | English only | Most accurate Parakeet for English |
-| **Parakeet v3** | ~600 MB | 25 languages | Alternative multilingual option |
+| **Whisper tiny.en** | ~150 MB | English only | Fastest, lowest resource usage |
+| **Whisper base.en** | ~150 MB | English only | Recommended balance of speed/accuracy |
+| **Whisper small.en** | ~490 MB | English only | Better accuracy |
+| **Whisper large-v3** | ~3.1 GB | 100+ languages | Best accuracy, multilingual |
+| **Whisper large-v3 turbo** | ~1.1 GB | 100+ languages | Fast + accurate, multilingual |
+| **Parakeet v2** | ~460 MB | English only | Most accurate Parakeet for English |
+| **Parakeet v3** | ~480 MB | 25 languages | Alternative multilingual option |
 | **GigaAM v4** | ~480 MB | Russian | Best for Russian; punctuation, casing and numbers included |
+
+Sizes are what is downloaded.
 
 You can download multiple models and switch between them from the menu bar. Only one model is loaded at a time to conserve memory.
 
-### Model Storage Location
+The two large-v3 models detect the language themselves. If they get it wrong, set **Spoken language** in **Settings > Models**.
 
-By default, models are stored in `~/Library/Application Support/Speak2Giga/Models/`. You can change this location in **Settings > Models** if you prefer to store large models on an external drive or different location.
+### Where Models Are Stored
 
-Parakeet models are the exception: they stay in `~/Library/Application Support/FluidAudio/`, which Speak2 uses too. Deleting a Parakeet model in one app removes it from the other.
+| What | Folder |
+|------|--------|
+| GigaAM | `~/Library/Application Support/Speak2Giga/Models/gigaam-v4/` |
+| Whisper | `~/Library/Application Support/Speak2Giga/Models/models/argmaxinc/whisperkit-coreml/` |
+| Whisper tokenizers (a few MB) | `~/Documents/huggingface/` |
+| Parakeet | `~/Library/Application Support/FluidAudio/Models/` |
+| Built-in AI refinement model | `~/Library/Caches/huggingface/hub/` |
 
-When changing the storage location, you'll be prompted to either move existing models to the new location or start fresh.
+To keep GigaAM and Whisper elsewhere, such as an external drive, change the location in **Settings > Models**. You can move the models you already have or start fresh.
+
+The other folders are fixed. Parakeet's is shared with Speak2 and other apps built on FluidAudio, so deleting a Parakeet model here removes it for them too.
 
 ## Requirements
 
 - macOS 14.0 or later
-- Apple Silicon Mac (M1/M2/M3/M4)
+- Apple Silicon Mac (M1 or later)
 
 ## Installation
 
-There are no published releases yet. Until then, build from source, or take the `app-...` artifact of a successful [CI run](https://github.com/artemc/speak2giga/actions/workflows/ci.yml) (requires a GitHub account).
+```bash
+brew tap artemc/speak2giga https://github.com/artemc/speak2giga
+brew install --cask artemc/speak2giga/speak2giga
+```
 
-Builds are not notarized by Apple, so macOS blocks a downloaded copy. Move `Speak2Giga.app` to Applications and clear the quarantine flag:
+Update with `brew upgrade --cask artemc/speak2giga/speak2giga`.
+
+The app isn't notarized by Apple. The cask removes the quarantine flag, so macOS doesn't run its Gatekeeper check on it. If you install the DMG from [Releases](https://github.com/artemc/speak2giga/releases) by hand, do it yourself:
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/Speak2Giga.app
@@ -117,12 +132,12 @@ SPEAK2_AUDIO_HARDWARE_TESTS=1 swift test --filter AudioCaptureHardwareTests
 
 ## Releasing a New Version
 
-Before building a release, update the version number in two places:
+Speak2Giga has its own version numbers. The first release, 2.0.0, is based on Speak2 1.11.0.
 
-Versions are the Speak2 version this fork is based on plus a fork number, for example `1.11.0.1`.
+1. Update `AppState.appVersion` in `Sources/Models/AppState.swift`, and both `CFBundleShortVersionString` and `CFBundleVersion` in `Sources/Info.plist`. The release fails if they differ.
+2. Merge to `main`, then push the tag `v<version>`.
 
-1. `Sources/Models/AppState.swift` — update `AppState.appVersion` (displayed in **Settings > General > About**)
-2. `Sources/Info.plist` — update `CFBundleShortVersionString` and `CFBundleVersion` (used in the .app bundle for DMG distribution)
+`release.yml` builds and signs the app, publishes the DMG and updates `Casks/speak2giga.rb`. It needs the repository secrets `SIGNING_P12_BASE64` and `SIGNING_P12_PASSWORD`, made with `scripts/make-signing-cert.sh`. Always use the same certificate, or macOS asks for the app's permissions again.
 
 ## First Launch Setup
 
@@ -132,7 +147,7 @@ On first launch, a setup window will appear. You need to:
 
 This is required for global fn key detection.
 
-#### DMG installs
+#### Installed app
 <img width="456" height="356" alt="Screenshot 2025-12-01 at 2 13 06 PM" src="https://github.com/user-attachments/assets/fdd923ad-672a-4405-8db2-68e4529cd4d1" />
 
 Click "Grant" next to Accessibility on the first launch window
@@ -143,7 +158,7 @@ Then click Open System Settings
 
 <img width="468" height="55" alt="image" src="https://github.com/user-attachments/assets/4b80e39e-0dec-4a19-8a6e-517c9fd4d578" />
 
-Then find Speak2Giga in the list and toggle the permission switch on and authenticate with password or fingerprint. If Speak2Giga is not in the list, click the `+` button and navigate to your Applications directory where you dragged it to install, and Add Speak2Giga to the list of apps.
+Then find Speak2Giga in the list and toggle the permission switch on and authenticate with password or fingerprint. If Speak2Giga is not in the list, click the `+` button and choose Speak2Giga in your Applications folder.
 
 #### Building from source
 
@@ -163,7 +178,7 @@ Click "Grant" next to Microphone. And click "Allow" on the permission window tha
 
 ### 3. Download Speech Model
 
-Choose a model and click "Download". For Russian, choose **GigaAM v4** (~480 MB). For English only, **Whisper base.en** (~140 MB) is a good balance of speed and accuracy.
+Choose a model and click "Download". For Russian, choose **GigaAM v4** (~480 MB). For English only, **Whisper base.en** (~150 MB) is a good balance of speed and accuracy.
 
 See the [Speech Recognition Models](#speech-recognition-models) section above for all available options.
 
@@ -225,7 +240,7 @@ Speak2Giga runs as a menu bar app (no dock icon). Look for the microphone icon:
 - **Cyan spinner** - Transcribing
 - **Purple sparkles** - AI refinement in progress
 
-The menu shows a status line at the top indicating the current state (e.g., "Ready - Whisper (base.en)").
+The menu shows a status line at the top indicating the current state (e.g., "Ready - GigaAM v4").
 
 #### Switching Models
 Click the menu bar icon and select **Model** to switch between downloaded models. Models not yet downloaded show a ↓ indicator - clicking them opens the setup window to download.
@@ -254,8 +269,8 @@ Sometimes external keyboards don't send the function key reliably. In that case,
 
 Click **Settings...** (⌘,) from the menu bar to open the unified settings window with five tabs:
 
-- **General** - Hotkey configuration, copy-last hotkey, recording mode (hold/toggle), microphone selection and keep-ready window, live transcription toggle, permissions, launch at login
-- **Models** - Download, manage, and delete speech recognition models; configure storage location
+- **General** - Hotkey configuration, copy-last hotkey, recording mode (hold/toggle), release delay, microphone selection and keep-ready window, live transcription toggle, history on/off and auto-delete, clipboard restore delay, permissions, launch at login
+- **Models** - Download, manage, and delete speech recognition models; spoken language; storage location
 - **Dictionary** - Manage your personal dictionary (add, edit, import/export words)
 - **History** - Browse, search, and export your transcription history
 - **AI Refine** - Configure optional AI post-processing to clean up transcriptions
@@ -289,7 +304,7 @@ When you speak, the transcription is post-processed using your dictionary:
 2. **Phonetic matching** - Multiple algorithms catch similar-sounding words:
    - **Soundex** - Traditional phonetic encoding
    - **Metaphone** - Better handling of English pronunciation rules
-   - **Fuzzy matching** - Catches words with 70%+ similarity
+   - **Fuzzy matching** - Catches words with 70%+ similarity (80%+ for Russian)
 
 Only entries in the language selected in **Settings > Dictionary** are applied.
 
@@ -345,31 +360,33 @@ History is stored locally at `~/Library/Application Support/Speak2Giga/transcrip
 
 #### AI Text Refinement
 
-Speak2Giga can optionally clean up transcribed text using an LLM before pasting. This removes filler words, false starts, repetitions, and verbal noise - entirely on-device, no cloud required.
+Speak2Giga can optionally clean up transcribed text using an LLM before pasting. This removes filler words, false starts, repetitions, and verbal noise - on your Mac by default, or on a server you choose.
 
 Open **Settings > AI Refine** to choose a mode:
 
 | Mode | Description |
 |------|-------------|
 | **Off** | No refinement - raw transcription is pasted directly |
-| **Built-in (recommended)** | Downloads a small LLM (~1.1 GB) that runs locally via MLX |
+| **Built-in (recommended)** | Downloads a small LLM (~880 MB) that runs locally via MLX |
 | **External Server** | Sends text to Ollama or any OpenAI-compatible server |
 
 **Built-in mode:**
 
 1. Select **Built-in (recommended)** in Settings > AI Refine
-2. Click **Download Model** - downloads Qwen 2.5 1.5B Instruct (~1.1 GB) once
+2. Click **Download Model** - downloads Qwen 2.5 1.5B Instruct (~880 MB) once
 3. A green "Ready" checkmark appears when the model is cached
 
 No additional software required. The model downloads to `~/Library/Caches/huggingface/hub/` and runs on Apple Silicon GPU via MLX.
 
-**External Server (Ollama) mode:**
+**External Server mode:**
 
-For users who prefer to use their own model via [Ollama](https://ollama.com):
+Your dictated text is sent to the server you enter here.
 
-1. Install and run [Ollama](https://ollama.com), pull a model (e.g. `ollama pull gemma3:4b`)
-2. Select **External Server (Ollama)** in Settings > AI Refine
-3. Set the **Server URL** (default: `http://localhost:11434`) and **Model Name**
+1. Select **External Server** in Settings > AI Refine
+2. Choose the **API Format**:
+   - **Ollama** - install and run [Ollama](https://ollama.com) and pull a model (e.g. `ollama pull gemma3:4b`). The default server is `http://localhost:11434`
+   - **OpenAI-compatible** - LM Studio, LiteLLM, vLLM, llama.cpp, OpenAI, OpenRouter and other servers with a `/v1/chat/completions` endpoint. An API key, if needed, is stored in your Keychain
+3. Set the **Server URL** and **Model Name**
 4. Click **Test Connection** to verify
 
 **How it works:**
@@ -400,18 +417,18 @@ Click the menu bar icon and click "Quit Speak2Giga".
 - **DictationController** - Orchestrates the full record → stream → transcribe → refine → paste pipeline
 - **DictionaryProcessor** - Post-processes transcription using personal dictionary (alias replacement + phonetic matching)
 - **MLXRefiner** - Built-in LLM refinement using MLX (Qwen 2.5 1.5B Instruct); downloads and runs on-device
-- **OllamaRefiner** - External LLM refinement via a local Ollama server; falls back to original text on any error
+- **OllamaRefiner**, **OpenAICompatibleRefiner** - External LLM refinement; fall back to the original text on any error
 - **LiveTranscriptionPanel** - Floating overlay that displays streaming transcription results in real time
 - **TranscriptionHistoryStorage** - Persists transcription history to local JSON (up to 500 entries)
 - **TextInjector** - Copies transcription to clipboard, simulates Cmd+V to paste, then restores original clipboard contents
 
 All transcription engines implement a `StreamingTranscriptionEngine` protocol for live transcription, using a custom AVAudioEngine-based sliding-window approach for real-time results. A word-level diff algorithm separates confirmed from unconfirmed text in the overlay.
 
-The selected model stays loaded in memory (~300-600MB RAM depending on model) for instant transcription.
+The selected model stays loaded in memory, so transcription starts right away.
 
 ## Tips
 
-- Speak naturally with punctuation inflection - Whisper handles periods, commas, and question marks based on your tone
+- Speak naturally with punctuation inflection - Whisper and GigaAM add punctuation themselves
 - GigaAM takes up to 30 seconds at a time. Longer recordings are split at pauses, so pause now and then in long dictations
 - First transcription may be slightly slower as the model warms up
 - Enable live transcription to see your words as you speak - useful for catching errors early
