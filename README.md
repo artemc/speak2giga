@@ -124,7 +124,7 @@ SPEAK2_AUDIO_HARDWARE_TESTS=1 swift test --filter AudioCaptureHardwareTests
 
 ## Releasing a New Version
 
-Versions are the Speak2 version this fork is based on plus a fork number, for example `1.11.0.1`.
+Speak2Giga has its own version numbers. The first release, 2.0.0, is based on Speak2 1.11.0.
 
 1. Update `AppState.appVersion` in `Sources/Models/AppState.swift`, and both `CFBundleShortVersionString` and `CFBundleVersion` in `Sources/Info.plist`. The release fails if they differ.
 2. Merge to `main`, then push the tag `v<version>`.
