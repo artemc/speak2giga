@@ -31,6 +31,7 @@ Speak2 supports multiple Whisper model sizes plus Parakeet for multilingual use:
 | **Whisper large-v3** | ~3 GB | 100+ languages | Best accuracy, multilingual |
 | **Whisper large-v3 turbo** | ~954 MB | 100+ languages | Fast + accurate, multilingual |
 | **Parakeet v3** | ~600 MB | 25 languages | Alternative multilingual option |
+| **GigaAM v4** | ~480 MB | Russian | Best for Russian; punctuation, casing and numbers included |
 
 You can download multiple models and switch between them from the menu bar. Only one model is loaded at a time to conserve memory.
 
@@ -361,6 +362,7 @@ Click the menu bar icon and click "Quit Speak2".
 - **AudioRecorder** - Captures microphone audio at 16kHz mono PCM via AVAudioEngine
 - **ModelManager** - Handles model downloading, loading, switching, and dispatching to the active engine
 - **WhisperTranscriber** - Runs WhisperKit on-device for speech-to-text (supports streaming and file-based transcription)
+- **GigaAMTranscriber** - Runs Sber's GigaAM v4 through Core ML on the CPU and GPU; long recordings are split at pauses
 - **ParakeetTranscriber** - Runs FluidAudio/Parakeet on-device for speech-to-text (supports streaming and file-based transcription)
 - **DictationController** - Orchestrates the full record → stream → transcribe → refine → paste pipeline
 - **DictionaryProcessor** - Post-processes transcription using personal dictionary (alias replacement + phonetic matching)
@@ -434,6 +436,7 @@ If a multilingual Whisper model (large-v3, large-v3 turbo) is translating your s
 
 - Swift + SwiftUI
 - [WhisperKit](https://github.com/argmaxinc/WhisperKit) - Apple's optimized Whisper implementation
+- [GigaAM](https://github.com/salute-developers/GigaAM) by Sber (MIT) and its [Core ML port](https://huggingface.co/beshkenadze/gigaam-v4-coreml) by Aleksandr Beshkenadze (MIT) - Russian speech recognition
 - [FluidAudio](https://github.com/FluidInference/FluidAudio) - Parakeet speech recognition for Apple Silicon
 - [MLX Swift](https://github.com/ml-explore/mlx-swift-lm) - On-device LLM inference for built-in text refinement
 - AVFoundation / AVAudioEngine for audio capture and streaming

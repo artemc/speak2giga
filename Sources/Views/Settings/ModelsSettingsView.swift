@@ -449,7 +449,8 @@ struct ModelStorageSettingsRow: View {
 
     private var downloadedModelsAtCurrentLocation: [TranscriptionModel] {
         TranscriptionModel.allCases.filter { model in
-            guard model.whisperVariant != nil else { return false }
+            // Parakeet lives in FluidAudio's own cache, not in this folder
+            guard model.family != .parakeet else { return false }
             return appState.downloadedModels.contains(model)
         }
     }
@@ -544,6 +545,15 @@ struct ModelStorageSettingsRow: View {
             var movedPaths: [(TranscriptionModel, URL)] = []
 
             for model in modelsToMove {
+                if model == .gigaamV4 {
+                    do {
+                        try GigaAMModelStore.move(from: model.storagePath, toStorageLocation: newLocation)
+                    } catch {
+                        print("Failed to move \(model.displayName): \(error)")
+                    }
+                    continue
+                }
+
                 guard let currentPath = TranscriptionModel.getStoredWhisperPath(for: model),
                       model.whisperVariant != nil else { continue }
 

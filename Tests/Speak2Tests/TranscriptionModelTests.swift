@@ -35,6 +35,8 @@ final class TranscriptionModelTests: XCTestCase {
         XCTAssertEqual(Set(grouped), Set(TranscriptionModel.allCases))
         XCTAssertEqual(grouped.count, TranscriptionModel.allCases.count)
         XCTAssertEqual(ModelFamily.parakeet.models, [.parakeetV2, .parakeetV3])
+        XCTAssertEqual(ModelFamily.gigaam.models, [.gigaamV4])
+        XCTAssertEqual(TranscriptionModel.whisperLargeV3.family, .whisper)
     }
 
     func testFamilyDefaultModelBelongsToFamily() {
