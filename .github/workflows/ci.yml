@@ -18,7 +18,7 @@ env:
 
 jobs:
   test:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 60
 
     steps:
@@ -45,10 +45,15 @@ jobs:
           xcodebuild test -scheme "$scheme" -destination 'platform=macOS,arch=arm64' \
             -derivedDataPath .derivedData
 
-  # Cross-compiled for Apple Silicon on Intel: GitHub is often out of arm64 Macs for a long time.
+  # Always built for Apple Silicon, but on both kinds of Mac: GitHub is often out of one of them,
+  # and a job that gets no machine is dropped after about 15 minutes.
   # Independent of the tests, so it runs alongside them.
   build:
-    runs-on: macos-15-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
 
     steps:
@@ -82,13 +87,13 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: app-${{ github.sha }}
+          name: app-${{ matrix.runner }}-${{ github.sha }}
           path: build/app.zip
           retention-days: 14
 
   # Catches compile errors in the tests without waiting for an arm64 Mac to run them.
   compile-tests:
-    runs-on: macos-15-intel
+    runs-on: macos-26-intel
     timeout-minutes: 60
 
     steps:
@@ -110,29 +115,3 @@ jobs:
           if xcodebuild -list -derivedDataPath .derivedData | grep 'Speak2-Package' >/dev/null; then scheme=Speak2-Package; fi
           xcodebuild build-for-testing -scheme "$scheme" -destination 'generic/platform=macOS' \
             ARCHS=arm64 ONLY_ACTIVE_ARCH=NO -derivedDataPath .derivedData
-
-  # The app only targets Apple Silicon, so dependencies may not build here. Informational.
-  test-intel:
-    runs-on: macos-15-intel
-    continue-on-error: true
-    timeout-minutes: 60
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Cache Swift packages
-        uses: actions/cache@v4
-        with:
-          path: .derivedData/SourcePackages
-          key: spm-${{ runner.os }}-${{ hashFiles('Package.resolved') }}
-
-      # MLX compiles Metal shaders; Xcode 26 ships that toolchain separately.
-      - name: Install Metal toolchain
-        run: xcodebuild -downloadComponent MetalToolchain
-
-      - name: Test on Intel
-        run: |
-          scheme=Speak2
-          if xcodebuild -list -derivedDataPath .derivedData | grep 'Speak2-Package' >/dev/null; then scheme=Speak2-Package; fi
-          xcodebuild test -scheme "$scheme" -destination 'platform=macOS,arch=x86_64' \
-            -derivedDataPath .derivedData
