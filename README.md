@@ -160,6 +160,8 @@ Then click Open System Settings
 
 Then find Speak2Giga in the list and toggle the permission switch on and authenticate with password or fingerprint. If Speak2Giga is not in the list, click the `+` button and choose Speak2Giga in your Applications folder.
 
+**macOS 27.3 and later** call this permission **System & App Protection Override** and show a red warning for every app that asks for it. In **System Settings > Privacy & Security > System & App Protection Override**, click `+`, pick Speak2Giga and choose **Override System Protections**. **Choose Apps** isn't enough: the global hotkey may not work and text is pasted only into the apps you picked. Press OK on each line, allow the override, then quit and reopen Speak2Giga.
+
 #### Building from source
 
 **Option A:** Add Speak2Giga directly
