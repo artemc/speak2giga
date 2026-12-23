@@ -19,14 +19,17 @@ concurrency:
   group: release-${{ github.ref }}
 
 jobs:
+  # GitHub is often out of one kind of Mac and then drops the job, so both kinds try.
+  # Either one is enough: each builds, signs and checks the same app for Apple Silicon.
   build:
-    runs-on: macos-26-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
-    outputs:
-      version: ${{ steps.version.outputs.version }}
-      sha256: ${{ steps.dmg.outputs.sha256 }}
 
     steps:
       - uses: actions/checkout@v4
@@ -105,12 +108,6 @@ jobs:
           bash scripts/create-dmg.sh "$VERSION"
           echo "sha256=$(shasum -a 256 "build/Speak2Giga-v$VERSION.dmg" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dmg
-          path: build/*.dmg
-          retention-days: 14
-
       # The real cask, except that the DMG is local and this Mac may be Intel. The app isn't launched.
       - name: Install with Homebrew
         env:
@@ -133,20 +130,25 @@ jobs:
           brew uninstall --cask speak2giga
           test ! -e "$app"
 
+      # Only after every check above, because publishing takes whichever DMG is here.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dmg-${{ matrix.runner }}
+          path: build/*.dmg
+          retention-days: 14
+
       - name: Remove keychain
         if: always()
         run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
 
   publish:
     needs: build
-    if: github.ref_type == 'tag'
+    if: ${{ !cancelled() && github.ref_type == 'tag' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
-      VERSION: ${{ needs.build.outputs.version }}
-      SHA256: ${{ needs.build.outputs.sha256 }}
 
     steps:
       - uses: actions/checkout@v4
@@ -155,12 +157,16 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: dmg
+          pattern: dmg-*
           path: dmg
 
       - name: Publish release
         run: |
-          echo "$SHA256  dmg/Speak2Giga-v$VERSION.dmg" | sha256sum --check
+          VERSION="${GITHUB_REF_NAME#v}"
+          dmg=$(find dmg -name "Speak2Giga-v$VERSION.dmg" | sort | head -n 1)
+          [ -n "$dmg" ] || { echo "::error::No Mac finished the build"; exit 1; }
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "SHA256=$(sha256sum "$dmg" | cut -d' ' -f1)" >> "$GITHUB_ENV"
           cat > notes.md <<'NOTES'
           ```
           brew tap artemc/speak2giga https://github.com/artemc/speak2giga
@@ -168,7 +174,7 @@ jobs:
           ```
           Requires Apple Silicon and macOS 14 or later. Not notarized by Apple.
           NOTES
-          gh release create "v$VERSION" "dmg/Speak2Giga-v$VERSION.dmg" --verify-tag \
+          gh release create "v$VERSION" "$dmg" --verify-tag \
             --title "Speak2Giga $VERSION" --notes-file notes.md
 
       # After the release, so that the cask never points at a missing file.
