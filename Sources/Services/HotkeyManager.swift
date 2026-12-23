@@ -331,8 +331,17 @@ class HotkeyManager {
         return AXIsProcessTrusted()
     }
 
+    /// Asks for Accessibility access and opens the matching System Settings page.
+    ///
+    /// macOS doesn't always show its own prompt: when it already has a record for this app
+    /// (access was refused, or was given to a build with another signature) the call does
+    /// nothing visible. Opening the page as well means the button always leads somewhere.
     static func requestAccessibilityPermission() {
         let options = [kAXTrustedCheckOptionPrompt.takeRetainedValue(): true] as CFDictionary
-        AXIsProcessTrustedWithOptions(options)
+        guard !AXIsProcessTrustedWithOptions(options) else { return }
+
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+            NSWorkspace.shared.open(url)
+        }
     }
 }

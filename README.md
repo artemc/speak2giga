@@ -459,6 +459,14 @@ log show --last 10m --predicate 'subsystem == "io.github.artemc.speak2giga"'
 
 Try clicking on the model in **Settings > Models** to reload it. If that doesn't work, delete and re-download the model.
 
+### Accessibility stays "not granted" even though it's switched on
+
+macOS may be keeping a record from an older build with a different signature. Quit Speak2Giga, clear the record, then open the app and grant access again:
+
+```bash
+tccutil reset Accessibility io.github.artemc.speak2giga
+```
+
 ### Hotkey doesn't work after granting permissions
 
 Speak2Giga automatically detects permission changes and starts the hotkey listener. If the hotkey still doesn't respond after granting both Accessibility and Microphone permissions, quit and relaunch Speak2Giga. macOS occasionally requires a restart for CGEvent tap permissions to take effect.
