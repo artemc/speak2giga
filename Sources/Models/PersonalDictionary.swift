@@ -67,7 +67,7 @@ enum EntryCategory: String, Codable, CaseIterable {
     }
 }
 
-/// All languages supported by Parakeet v3 (25 languages)
+/// Languages a dictionary entry can belong to
 enum SupportedLanguage: String, Codable, CaseIterable {
     case english = "en"
     case german = "de"
@@ -94,6 +94,7 @@ enum SupportedLanguage: String, Codable, CaseIterable {
     case lithuanian = "lt"
     case maltese = "mt"
     case irish = "ga"
+    case russian = "ru"
 
     var displayName: String {
         Locale.current.localizedString(forLanguageCode: rawValue) ?? rawValue.uppercased()

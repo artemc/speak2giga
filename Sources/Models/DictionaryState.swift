@@ -4,12 +4,21 @@ import Combine
 @MainActor
 class DictionaryState: ObservableObject {
     @Published var entries: [DictionaryEntry] = []
-    @Published var selectedLanguage: SupportedLanguage = .english
+    /// Also decides which entries are applied to dictated text, so it has to survive a relaunch.
+    @Published var selectedLanguage: SupportedLanguage = DictionaryState.savedLanguage {
+        didSet { UserDefaults.standard.set(selectedLanguage.rawValue, forKey: DictionaryState.languageKey) }
+    }
     @Published var searchQuery: String = ""
     @Published var selectedCategory: EntryCategory? = nil
     @Published var errorMessage: String? = nil
 
     private let storage = DictionaryStorage()
+
+    nonisolated static let languageKey = "dictionaryLanguage"
+
+    nonisolated static var savedLanguage: SupportedLanguage {
+        UserDefaults.standard.string(forKey: languageKey).flatMap { SupportedLanguage(rawValue: $0) } ?? .defaultLanguage
+    }
 
     var filteredEntries: [DictionaryEntry] {
         entries.filter { entry in

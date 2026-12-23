@@ -17,10 +17,13 @@ class PhoneticMatcher {
         let matchKey = pronunciation ?? target
 
         // Pre-compute phonetic codes for target
-        let targetSoundex = soundex(matchKey)
-        let targetMetaphone = metaphone(matchKey)
+        // Both algorithms only know Latin letters. For Cyrillic, Soundex would give every word that
+        // starts with the same letter the same code.
+        let hasPhoneticCodes = isLatin(matchKey)
+        let targetSoundex = hasPhoneticCodes ? soundex(matchKey) : ""
+        let targetMetaphone = hasPhoneticCodes ? metaphone(matchKey) : ""
 
-        guard !targetSoundex.isEmpty || !targetMetaphone.isEmpty else { return text }
+        guard matchKey.contains(where: \.isLetter) else { return text }
 
         var result: [String] = []
 
@@ -52,6 +55,10 @@ class PhoneticMatcher {
         let wordLower = word.lowercased()
         let targetLower = target.lowercased()
 
+        guard isLatin(word) && isLatin(target) else {
+            return isNonLatinMatch(word: wordLower, key: matchKey.lowercased(), targetIsLatin: isLatin(target))
+        }
+
         // Strategy 1: Soundex match (traditional)
         let wordSoundex = soundex(word)
         if !wordSoundex.isEmpty && wordSoundex == targetSoundex && isLengthSimilar(word, to: target) {
@@ -78,6 +85,24 @@ class PhoneticMatcher {
         }
 
         return false
+    }
+
+    /// Matching for scripts without phonetic codes, such as Cyrillic: spelling similarity only.
+    private func isNonLatinMatch(word: String, key: String, targetIsLatin: Bool) -> Bool {
+        if word == key { return true }
+        guard normalizedLevenshteinSimilarity(word, key) >= 0.8 else { return false }
+        // "Москве" is a correct form of "Москва", not a misheard one, so leave case endings alone.
+        // With a Latin target ("Kubernetes", pronounced "кубернетес") any form should be replaced.
+        return targetIsLatin || !differsOnlyInEnding(word, key)
+    }
+
+    private func differsOnlyInEnding(_ a: String, _ b: String) -> Bool {
+        let common = zip(a, b).prefix { $0 == $1 }.count
+        return a.count - common <= 3 && b.count - common <= 3
+    }
+
+    private func isLatin(_ text: String) -> Bool {
+        text.unicodeScalars.allSatisfy { !$0.properties.isAlphabetic || $0.value < 0x0250 }
     }
 
     /// Extract leading and trailing punctuation from a word
