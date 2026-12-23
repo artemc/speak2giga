@@ -5,6 +5,7 @@ import Foundation
 class ModelManager: ObservableObject {
     private var whisperTranscriber: WhisperTranscriber?
     private var parakeetTranscriber: ParakeetTranscriber?
+    private var gigaamTranscriber: GigaAMTranscriber?
 
     private let appState = AppState.shared
 
@@ -15,6 +16,8 @@ class ModelManager: ObservableObject {
             return whisperTranscriber
         case .parakeetV2, .parakeetV3:
             return parakeetTranscriber
+        case .gigaamV4:
+            return gigaamTranscriber
         case nil:
             return nil
         }
@@ -27,6 +30,8 @@ class ModelManager: ObservableObject {
             return whisperTranscriber
         case .parakeetV2, .parakeetV3:
             return parakeetTranscriber
+        case .gigaamV4:
+            return gigaamTranscriber
         case nil:
             return nil
         }
@@ -109,6 +114,16 @@ class ModelManager: ObservableObject {
                 }
             }
             parakeetTranscriber = transcriber
+
+        case .gigaamV4:
+            let transcriber = GigaAMTranscriber(directory: model.storagePath)
+            try await transcriber.loadModel { progress in
+                Task { @MainActor in
+                    self.appState.modelDownloadProgress = progress
+                    progressHandler(progress)
+                }
+            }
+            gigaamTranscriber = transcriber
         }
     }
 
@@ -121,6 +136,10 @@ class ModelManager: ObservableObject {
         if let parakeet = parakeetTranscriber {
             await parakeet.unloadModel()
             parakeetTranscriber = nil
+        }
+        if let gigaam = gigaamTranscriber {
+            await gigaam.unloadModel()
+            gigaamTranscriber = nil
         }
         appState.currentlyLoadedModel = nil
         appState.isModelLoaded = false

@@ -27,6 +27,7 @@ enum TranscriptionModel: String, CaseIterable {
     case whisperLargeV3Turbo = "whisper-large-v3-turbo"
     case parakeetV2 = "parakeet-v2"
     case parakeetV3 = "parakeet-v3"
+    case gigaamV4 = "gigaam-v4"
 
     var displayName: String {
         switch self {
@@ -37,6 +38,7 @@ enum TranscriptionModel: String, CaseIterable {
         case .whisperLargeV3Turbo: return "Whisper (large-v3 turbo)"
         case .parakeetV2: return "Parakeet v2"
         case .parakeetV3: return "Parakeet v3"
+        case .gigaamV4: return "GigaAM v4"
         }
     }
 
@@ -49,6 +51,7 @@ enum TranscriptionModel: String, CaseIterable {
         case .whisperLargeV3Turbo: return "~954 MB"
         case .parakeetV2: return "~600 MB"
         case .parakeetV3: return "~600 MB"
+        case .gigaamV4: return "~480 MB"
         }
     }
 
@@ -70,7 +73,7 @@ enum TranscriptionModel: String, CaseIterable {
         case .whisperSmallEn: return "small.en"
         case .whisperLargeV3: return "large-v3"
         case .whisperLargeV3Turbo: return "openai_whisper-large-v3_turbo_954MB"
-        case .parakeetV2, .parakeetV3: return nil
+        case .parakeetV2, .parakeetV3, .gigaamV4: return nil
         }
     }
 
@@ -84,7 +87,11 @@ enum TranscriptionModel: String, CaseIterable {
     }
 
     var family: ModelFamily {
-        parakeetVersion == nil ? .whisper : .parakeet
+        switch self {
+        case .whisperTinyEn, .whisperBaseEn, .whisperSmallEn, .whisperLargeV3, .whisperLargeV3Turbo: return .whisper
+        case .parakeetV2, .parakeetV3: return .parakeet
+        case .gigaamV4: return .gigaam
+        }
     }
 
     /// The base directory where models are stored (reads UserDefaults directly to avoid MainActor).
@@ -118,6 +125,8 @@ enum TranscriptionModel: String, CaseIterable {
             return Self.whisperKitBase.appendingPathComponent(whisperVariant ?? "unknown")
         case .parakeetV2, .parakeetV3:
             return AsrModels.defaultCacheDirectory(for: parakeetVersion!)
+        case .gigaamV4:
+            return Self.modelStorageBase.appendingPathComponent(GigaAMModelStore.folderName)
         }
     }
 
@@ -172,6 +181,9 @@ enum TranscriptionModel: String, CaseIterable {
         if let parakeetVersion {
             return AsrModels.modelsExist(at: path, version: parakeetVersion)
         }
+        if self == .gigaamV4 {
+            return GigaAMModelStore.isComplete(at: path)
+        }
         guard FileManager.default.fileExists(atPath: path.path) else { return false }
         // Check if directory has content
         let contents = try? FileManager.default.contentsOfDirectory(atPath: path.path)
@@ -203,11 +215,13 @@ struct ModelLoadError: Equatable {
 enum ModelFamily: CaseIterable {
     case whisper
     case parakeet
+    case gigaam
 
     var name: String {
         switch self {
         case .whisper: return "Whisper"
         case .parakeet: return "Parakeet"
+        case .gigaam: return "GigaAM"
         }
     }
 
@@ -215,6 +229,7 @@ enum ModelFamily: CaseIterable {
         switch self {
         case .whisper: return "OpenAI's speech recognition"
         case .parakeet: return "NVIDIA's speech recognition"
+        case .gigaam: return "Sber's speech recognition"
         }
     }
 
@@ -227,6 +242,7 @@ enum ModelFamily: CaseIterable {
         switch self {
         case .whisper: return .whisperBaseEn
         case .parakeet: return .parakeetV3
+        case .gigaam: return .gigaamV4
         }
     }
 
@@ -234,6 +250,7 @@ enum ModelFamily: CaseIterable {
         switch self {
         case .whisper: return "\(models.count) sizes available"
         case .parakeet: return "\(models.count) versions available"
+        case .gigaam: return "Best for Russian"
         }
     }
 }
@@ -614,7 +631,7 @@ class AppState: ObservableObject {
             return folderLower.contains("large-v3") && !folderLower.contains("turbo")
         case .whisperLargeV3Turbo:
             return folderLower.contains("large") && folderLower.contains("turbo")
-        case .parakeetV2, .parakeetV3:
+        case .parakeetV2, .parakeetV3, .gigaamV4:
             return false
         }
     }

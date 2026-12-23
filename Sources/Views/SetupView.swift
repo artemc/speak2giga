@@ -568,7 +568,8 @@ struct ModelStorageLocationRow: View {
 
     private var downloadedModelsAtCurrentLocation: [TranscriptionModel] {
         TranscriptionModel.allCases.filter { model in
-            guard model.whisperVariant != nil else { return false }
+            // Parakeet lives in FluidAudio's own cache, not in this folder
+            guard model.family != .parakeet else { return false }
             return appState.downloadedModels.contains(model)
         }
     }
@@ -666,6 +667,15 @@ struct ModelStorageLocationRow: View {
             var movedPaths: [(TranscriptionModel, URL)] = []
 
             for model in modelsToMove {
+                if model == .gigaamV4 {
+                    do {
+                        try GigaAMModelStore.move(from: model.storagePath, toStorageLocation: newLocation)
+                    } catch {
+                        print("Failed to move \(model.displayName): \(error)")
+                    }
+                    continue
+                }
+
                 guard let currentPath = TranscriptionModel.getStoredWhisperPath(for: model),
                       model.whisperVariant != nil else { continue }
 
@@ -741,6 +751,7 @@ extension TranscriptionModel {
         case .whisperLargeV3Turbo: return "large-v3 turbo"
         case .parakeetV2: return "v2"
         case .parakeetV3: return "v3"
+        case .gigaamV4: return "v4"
         }
     }
 
@@ -754,6 +765,7 @@ extension TranscriptionModel {
         case .whisperLargeV3Turbo: return "Fast + accurate, multilingual"
         case .parakeetV2: return "English only, most accurate"
         case .parakeetV3: return "25 European languages"
+        case .gigaamV4: return "Russian, with punctuation"
         }
     }
 }
