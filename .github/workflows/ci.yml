@@ -17,7 +17,7 @@ env:
   DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
 
 jobs:
-  build-and-test:
+  test:
     runs-on: macos-15
     timeout-minutes: 60
 
@@ -44,6 +44,24 @@ jobs:
           if grep -q 'Speak2-Package' <<<"$schemes"; then scheme=Speak2-Package; fi
           xcodebuild test -scheme "$scheme" -destination 'platform=macOS,arch=arm64' \
             -derivedDataPath .derivedData
+
+  # Independent of the tests, so it runs alongside them.
+  build:
+    runs-on: macos-15
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Swift packages
+        uses: actions/cache@v4
+        with:
+          path: .derivedData/SourcePackages
+          key: spm-${{ runner.os }}-${{ hashFiles('Package.resolved') }}
+
+      # MLX compiles Metal shaders; Xcode 26 ships that toolchain separately.
+      - name: Install Metal toolchain
+        run: xcodebuild -downloadComponent MetalToolchain
 
       - name: Build Release
         run: |
