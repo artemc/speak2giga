@@ -29,13 +29,13 @@ final class Speak2ImportTests: XCTestCase {
         try String(contentsOf: folder.appendingPathComponent("transcription_history.json"), encoding: .utf8)
     }
 
-    private func run(settings: [String: Any] = [:]) {
+    private func runImport(settings: [String: Any] = [:]) {
         Speak2Import.run(from: source, settings: settings, to: destination, defaults: defaults)
     }
 
     func testCopiesHistoryAndLeavesOriginal() throws {
         try write("old", to: source)
-        run()
+        runImport()
         XCTAssertEqual(try history(in: destination), "old")
         XCTAssertEqual(try history(in: source), "old")
     }
@@ -44,13 +44,13 @@ final class Speak2ImportTests: XCTestCase {
         try write("old", to: source)
         try write("mine", to: destination)
         defaults.set("rightOption", forKey: "hotkeyOption")
-        run(settings: ["hotkeyOption": "fn"])
+        runImport(settings: ["hotkeyOption": "fn"])
         XCTAssertEqual(try history(in: destination), "mine")
         XCTAssertEqual(defaults.string(forKey: "hotkeyOption"), "rightOption")
     }
 
     func testCopiesSettingsButNotModelPaths() {
-        run(settings: [
+        runImport(settings: [
             "hotkeyOption": "rightOption",
             "modelStorageLocation": "/Volumes/X",
             "whisperModelPath_whisper-base.en": "/Volumes/X/base",
@@ -63,15 +63,15 @@ final class Speak2ImportTests: XCTestCase {
     }
 
     func testRunsOnlyOnce() throws {
-        run()
+        runImport()
         try write("later", to: source)
-        run()
+        runImport()
         XCTAssertFalse(FileManager.default.fileExists(atPath: destination.path))
     }
 
     func testWorksWithoutSpeak2() throws {
         try FileManager.default.removeItem(at: source)
-        run()
+        runImport()
         XCTAssertFalse(FileManager.default.fileExists(atPath: destination.path))
         try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
     }
