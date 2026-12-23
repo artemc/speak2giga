@@ -252,7 +252,7 @@ Each dictionary entry can include:
 | Aliases | No | Common misspellings or mishearings (comma-separated) |
 | Pronunciation | No | Phonetic hint for words spelled differently than pronounced |
 | Category | No | Organization (Names, Technical, Medical, etc.) |
-| Language | Yes | Which language this word belongs to (25 languages supported) |
+| Language | Yes | Which language this word belongs to (26 languages supported) |
 
 **How It Works:**
 
@@ -262,6 +262,10 @@ When you speak, the transcription is post-processed using your dictionary:
    - **Soundex** - Traditional phonetic encoding
    - **Metaphone** - Better handling of English pronunciation rules
    - **Fuzzy matching** - Catches words with 70%+ similarity
+
+Only entries in the language selected in **Settings > Dictionary** are applied.
+
+Soundex and Metaphone only work for Latin letters. For Russian, close misspellings are corrected and case endings are left alone ("Москве" stays as it is with "Москва" in the dictionary). To get an English term from Russian speech, put how it sounds in **Pronunciation**: word `Kubernetes`, pronunciation `кубернетес`.
 
 **Using the Pronunciation Field:**
 
