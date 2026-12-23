@@ -57,9 +57,16 @@ When changing the storage location, you'll be prompted to either move existing m
 
 ## Installation
 
-There are no published releases yet. Until then, build from source, or take the `app-...` artifact of a successful [CI run](https://github.com/artemc/speak2giga/actions/workflows/ci.yml) (requires a GitHub account).
+Requires Apple Silicon and macOS 14 or later.
 
-Builds are not notarized by Apple, so macOS blocks a downloaded copy. Move `Speak2Giga.app` to Applications and clear the quarantine flag:
+```bash
+brew tap artemc/speak2giga https://github.com/artemc/speak2giga
+brew install --cask artemc/speak2giga/speak2giga
+```
+
+Update with `brew upgrade --cask artemc/speak2giga/speak2giga`.
+
+The app isn't notarized by Apple. The cask removes the quarantine flag, so macOS doesn't run its Gatekeeper check on it. If you install the DMG from [Releases](https://github.com/artemc/speak2giga/releases) by hand, do it yourself:
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/Speak2Giga.app
@@ -117,12 +124,12 @@ SPEAK2_AUDIO_HARDWARE_TESTS=1 swift test --filter AudioCaptureHardwareTests
 
 ## Releasing a New Version
 
-Before building a release, update the version number in two places:
-
 Versions are the Speak2 version this fork is based on plus a fork number, for example `1.11.0.1`.
 
-1. `Sources/Models/AppState.swift` — update `AppState.appVersion` (displayed in **Settings > General > About**)
-2. `Sources/Info.plist` — update `CFBundleShortVersionString` and `CFBundleVersion` (used in the .app bundle for DMG distribution)
+1. Update `AppState.appVersion` in `Sources/Models/AppState.swift`, and both `CFBundleShortVersionString` and `CFBundleVersion` in `Sources/Info.plist`. The release fails if they differ.
+2. Merge to `main`, then push the tag `v<version>`.
+
+`release.yml` builds and signs the app, publishes the DMG and updates `Casks/speak2giga.rb`. It needs the repository secrets `SIGNING_P12_BASE64` and `SIGNING_P12_PASSWORD`, made with `scripts/make-signing-cert.sh`. Always use the same certificate, or macOS asks for the app's permissions again.
 
 ## First Launch Setup
 

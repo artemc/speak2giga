@@ -1,126 +1,182 @@
 name: Release
 
+# A v* tag publishes a release and updates the Homebrew cask.
+# A pull request touching these files does the same up to publishing, with a throwaway certificate.
 on:
   push:
     tags:
       - 'v*'
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - scripts/**
+      - Sources/Info.plist
 
-env:
-  APP_NAME: Speak2
-  SCHEME: Speak2
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
 
 jobs:
-  build-and-release:
-    runs-on: macos-14
+  build:
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      sha256: ${{ steps.dmg.outputs.sha256 }}
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Xcode
-        uses: maxim-lobanov/setup-xcode@v1
+      - name: Check version
+        id: version
+        run: |
+          version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Sources/Info.plist)
+          test "$version" = "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' Sources/Info.plist)"
+          grep -qF "static let appVersion = \"$version\"" Sources/Models/AppState.swift
+          if [ "$GITHUB_REF_TYPE" = tag ]; then test "$GITHUB_REF_NAME" = "v$version"; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      # Before the long build, so that a missing secret fails at once.
+      - name: Import signing certificate
+        env:
+          P12_BASE64: ${{ secrets.SIGNING_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.SIGNING_P12_PASSWORD }}
+        run: |
+          dir="$RUNNER_TEMP/signing"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            [ -n "$P12_BASE64" ] && [ -n "$P12_PASSWORD" ] || { echo "::error::Signing secrets are not set"; exit 1; }
+            mkdir -p "$dir"
+            base64 --decode <<<"$P12_BASE64" > "$dir/signing.p12"
+          else
+            export P12_PASSWORD=throwaway
+            bash scripts/make-signing-cert.sh "$dir"
+          fi
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          pass=$(uuidgen)
+          security create-keychain -p "$pass" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$pass" "$keychain"
+          security import "$dir/signing.p12" -P "$P12_PASSWORD" -T /usr/bin/codesign -k "$keychain"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$pass" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          rm -rf "$dir"
+          identity=$(security find-certificate -c "Speak2Giga Release Signing" -Z "$keychain" | awk '/SHA-1/ {print $NF}')
+          test ${#identity} = 40
+          # Fail here rather than after the build if the certificate can't sign.
+          cp /bin/ls "$RUNNER_TEMP/probe" && codesign --force --sign "$identity" "$RUNNER_TEMP/probe"
+          echo "SIGNING_IDENTITY=$identity" >> "$GITHUB_ENV"
+
+      - name: Cache Swift packages
+        uses: actions/cache@v4
         with:
-          xcode-version: latest-stable
+          path: .derivedData/SourcePackages
+          key: spm-${{ runner.os }}-${{ hashFiles('Package.resolved') }}
 
-      - name: Import Code Signing Certificate
-        env:
-          P12_BASE64: ${{ secrets.APPLE_DEVELOPER_ID_APPLICATION_P12 }}
-          P12_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_APPLICATION_PASSWORD }}
-          KEYCHAIN_PASSWORD: ${{ github.run_id }}
+      # MLX compiles Metal shaders; Xcode 26 ships that toolchain separately.
+      - name: Install Metal toolchain
+        run: xcodebuild -downloadComponent MetalToolchain
+
+      - name: Build
         run: |
-          # Create temporary keychain
-          KEYCHAIN_PATH=$RUNNER_TEMP/app-signing.keychain-db
-          security create-keychain -p "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
-          security set-keychain-settings -lut 21600 $KEYCHAIN_PATH
-          security unlock-keychain -p "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
+          xcodebuild build -scheme Speak2 -configuration Release \
+            -destination 'generic/platform=macOS' ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            -derivedDataPath .derivedData SWIFT_COMPILATION_MODE=wholemodule
 
-          # Import certificate
-          echo "$P12_BASE64" | base64 --decode > $RUNNER_TEMP/certificate.p12
-          security import $RUNNER_TEMP/certificate.p12 -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k $KEYCHAIN_PATH
-          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
-          security list-keychain -d user -s $KEYCHAIN_PATH
-
-      - name: Install Metal Toolchain
+      - name: Package and sign
         run: |
-          xcodebuild -downloadComponent MetalToolchain || true
-
-      - name: Build Release
-        run: |
-          xcodebuild build -scheme Speak2 -configuration Release -destination 'platform=macOS' \
-            -derivedDataPath .derivedData \
-            SWIFT_COMPILATION_MODE=wholemodule
-
-      - name: Create App Bundle
-        run: |
-          chmod +x scripts/create-app-bundle.sh
-          ./scripts/create-app-bundle.sh
-
-      - name: Sign Application
-        env:
-          SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-        run: |
-          # Sign the app bundle (--deep covers embedded bundles)
-          codesign --force --deep --options runtime \
-            --sign "$SIGNING_IDENTITY" \
-            --entitlements Sources/Speak2.entitlements \
-            "build/$APP_NAME.app"
-
-          # Verify signature
-          codesign --verify --verbose "build/$APP_NAME.app"
-
-      - name: Notarize Application
-        env:
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_ID_PASSWORD: ${{ secrets.APPLE_ID_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: |
-          # Create zip for notarization
-          ditto -c -k --keepParent "build/$APP_NAME.app" "build/$APP_NAME.zip"
-
-          # Submit for notarization
-          xcrun notarytool submit "build/$APP_NAME.zip" \
-            --apple-id "$APPLE_ID" \
-            --password "$APPLE_ID_PASSWORD" \
-            --team-id "$APPLE_TEAM_ID" \
-            --wait
-
-          # Staple the notarization ticket
-          xcrun stapler staple "build/$APP_NAME.app"
+          app=build/Speak2Giga.app
+          bash scripts/create-app-bundle.sh
+          test "$(lipo -archs "$app/Contents/MacOS/Speak2Giga")" = arm64
+          # The explicit requirement is what macOS remembers permissions by.
+          codesign --force --sign "$SIGNING_IDENTITY" --entitlements Sources/Speak2.entitlements \
+            -r="designated => identifier \"io.github.artemc.speak2giga\" and certificate leaf = H\"$SIGNING_IDENTITY\"" "$app"
+          codesign --verify --strict --verbose=2 "$app"
+          codesign --display --requirements - "$app" 2>&1 | tee /dev/stderr | grep -qi "leaf = H\"$SIGNING_IDENTITY\""
 
       - name: Create DMG
-        run: |
-          chmod +x scripts/create-dmg.sh
-          ./scripts/create-dmg.sh
-
-      - name: Get Version
-        id: version
-        run: echo "VERSION=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
-
-      - name: Create Release
-        uses: softprops/action-gh-release@v1
-        with:
-          name: ${{ env.APP_NAME }} ${{ steps.version.outputs.VERSION }}
-          draft: false
-          prerelease: false
-          files: |
-            build/${{ env.APP_NAME }}-${{ steps.version.outputs.VERSION }}.dmg
-          body: |
-            ## Installation
-
-            1. Download the DMG file below
-            2. Open the DMG and drag Speak2 to your Applications folder
-            3. Launch Speak2 from Applications
-            4. Grant Accessibility and Microphone permissions when prompted
-            5. The speech model (~140MB) will download on first launch
-
-            ## Requirements
-
-            - macOS 14.0 (Sonoma) or later
-            - Apple Silicon or Intel Mac
+        id: dmg
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Cleanup Keychain
-        if: always()
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          security delete-keychain $RUNNER_TEMP/app-signing.keychain-db || true
+          bash scripts/create-dmg.sh "$VERSION"
+          echo "sha256=$(shasum -a 256 "build/Speak2Giga-v$VERSION.dmg" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dmg
+          path: build/*.dmg
+          retention-days: 14
+
+      # The real cask, except that the DMG is local and this Mac may be Intel. The app isn't launched.
+      - name: Install with Homebrew
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          SHA256: ${{ steps.dmg.outputs.sha256 }}
+        run: |
+          bash scripts/write-cask.sh "$VERSION" "$SHA256"
+          tap="$RUNNER_TEMP/tap"
+          mkdir -p "$tap/Casks"
+          sed -e "s|^  url .*|  url \"file://$PWD/build/Speak2Giga-v$VERSION.dmg\"|" -e '/depends_on arch/d' \
+            Casks/speak2giga.rb > "$tap/Casks/speak2giga.rb"
+          git -C "$tap" init -q -b main
+          git -C "$tap" add .
+          git -C "$tap" -c user.name=ci -c user.email=ci@localhost commit -qm cask
+          brew tap artemc/speak2giga "$tap"
+          brew install --cask artemc/speak2giga/speak2giga
+          app=/Applications/Speak2Giga.app
+          codesign --verify --strict "$app"
+          if xattr -r "$app" | grep quarantine; then echo "::error::Quarantine is still set"; exit 1; fi
+          brew uninstall --cask speak2giga
+          test ! -e "$app"
+
+      - name: Remove keychain
+        if: always()
+        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
+
+  publish:
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.build.outputs.version }}
+      SHA256: ${{ needs.build.outputs.sha256 }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: dmg
+          path: dmg
+
+      - name: Publish release
+        run: |
+          echo "$SHA256  dmg/Speak2Giga-v$VERSION.dmg" | sha256sum --check
+          cat > notes.md <<'NOTES'
+          ```
+          brew tap artemc/speak2giga https://github.com/artemc/speak2giga
+          brew install --cask artemc/speak2giga/speak2giga
+          ```
+          Requires Apple Silicon and macOS 14 or later. Not notarized by Apple.
+          NOTES
+          gh release create "v$VERSION" "dmg/Speak2Giga-v$VERSION.dmg" --verify-tag \
+            --title "Speak2Giga $VERSION" --notes-file notes.md
+
+      # After the release, so that the cask never points at a missing file.
+      - name: Update cask
+        run: |
+          bash scripts/write-cask.sh "$VERSION" "$SHA256"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/speak2giga.rb
+          git commit -m "Update cask to $VERSION"
+          git push origin main
