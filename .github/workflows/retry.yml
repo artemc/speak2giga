@@ -2,8 +2,11 @@ name: Retry
 
 # GitHub is often out of Macs and drops a job after 15 minutes in the queue.
 # Starts such jobs again. A run with a real failure is left alone.
-# On a schedule, because finishing a run that GITHUB_TOKEN restarted may not trigger workflow_run.
+# The schedule is only a fallback: GitHub starts scheduled runs hours late or not at all.
 on:
+  workflow_run:
+    workflows: [CI, Release, GigaAM model]
+    types: [completed]
   schedule:
     - cron: '7,37 * * * *'
   workflow_dispatch:
@@ -14,18 +17,23 @@ permissions:
   contents: read
   pull-requests: read
 
-concurrency:
-  group: retry
-
 jobs:
   retry:
+    if: >-
+      github.event_name != 'workflow_run'
+      || contains(fromJSON('["failure", "cancelled"]'), github.event.workflow_run.conclusion)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
 
     steps:
+      # Spreads the 50 re-runs that GitHub allows over about a day.
+      - name: Wait for a Mac to free up
+        if: github.event_name == 'workflow_run'
+        run: sleep 900
+
       - name: Retry jobs that got no Mac
         run: |
           set -euo pipefail
