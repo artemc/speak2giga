@@ -1,6 +1,6 @@
 cask "speak2giga" do
-  version "2.0.0"
-  sha256 "3a35ed2d94860bb9fa2379f8498e66d3ce6c844a83e0d2692049b96f668e7ded"
+  version "2.0.1"
+  sha256 "7f08e418e3290017f6abd69f321dca467392e9dd4dd0224be061a8883b79068a"
 
   url "https://github.com/artemc/speak2giga/releases/download/v#{version}/Speak2Giga-v#{version}.dmg"
   name "Speak2Giga"
