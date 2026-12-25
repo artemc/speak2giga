@@ -446,7 +446,7 @@ class AppState: ObservableObject {
         Speak2Import.runIfNeeded()
         return AppState()
     }()
-    static let appVersion = "2.0.0"
+    static let appVersion = "2.0.1"
 
     @Published var recordingState: RecordingState = .idle
     @Published var isModelLoaded: Bool = false
