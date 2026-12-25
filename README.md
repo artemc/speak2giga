@@ -135,7 +135,8 @@ SPEAK2_AUDIO_HARDWARE_TESTS=1 swift test --filter AudioCaptureHardwareTests
 Speak2Giga has its own version numbers. The first release, 2.0.0, is based on Speak2 1.11.0.
 
 1. Update `AppState.appVersion` in `Sources/Models/AppState.swift`, and both `CFBundleShortVersionString` and `CFBundleVersion` in `Sources/Info.plist`. The release fails if they differ.
-2. Merge to `main`, then push the tag `v<version>`.
+2. Add a `## <version> - <date>` section to `CHANGELOG.md`. It becomes the release notes, and the release fails without it.
+3. Merge to `main`, then push the tag `v<version>`.
 
 `release.yml` builds and signs the app, publishes the DMG and updates `Casks/speak2giga.rb`. It needs the repository secrets `SIGNING_P12_BASE64` and `SIGNING_P12_PASSWORD`, made with `scripts/make-signing-cert.sh`. Always use the same certificate, or macOS asks for the app's permissions again.
 
