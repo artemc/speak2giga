@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.0 - 2026-12-28
+## 2.1.0 - 2026-12-27
 
 - **New icon**: a sun setting over water, in the Dock and in the menu bar. The menu bar icon is still orange while the microphone starts and red while it records.
 - README is shorter. Details moved to the [guide](https://github.com/artemc/speak2giga/blob/main/docs/guide.md) and [development](https://github.com/artemc/speak2giga/blob/main/docs/development.md) pages.
