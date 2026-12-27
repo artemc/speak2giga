@@ -41,6 +41,7 @@ jobs:
           test "$version" = "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' Sources/Info.plist)"
           grep -qF "static let appVersion = \"$version\"" Sources/Models/AppState.swift
           if [ "$GITHUB_REF_TYPE" = tag ]; then test "$GITHUB_REF_NAME" = "v$version"; fi
+          bash scripts/release-notes.sh "$version" >/dev/null
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
       # Before the long build, so that a missing secret fails at once.
@@ -167,7 +168,8 @@ jobs:
           [ -n "$dmg" ] || { echo "::error::No Mac finished the build"; exit 1; }
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "SHA256=$(sha256sum "$dmg" | cut -d' ' -f1)" >> "$GITHUB_ENV"
-          cat > notes.md <<'NOTES'
+          { printf "## What's new\n\n"; bash scripts/release-notes.sh "$VERSION"; printf '\n## Install\n\n'; } > notes.md
+          cat >> notes.md <<'NOTES'
           ```
           brew tap artemc/speak2giga https://github.com/artemc/speak2giga
           brew install --cask artemc/speak2giga/speak2giga

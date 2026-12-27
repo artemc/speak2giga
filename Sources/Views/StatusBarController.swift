@@ -371,12 +371,12 @@ class StatusBarController {
         }
 
         let symbolName: String
-        let color: NSColor?
+        let color: NSColor
 
         switch state {
         case .idle:
-            symbolName = "mic"
-            color = nil  // Use template mode
+            setAppIcon(color: nil, on: button)
+            return
         case .loadingModel:
             symbolName = "arrow.triangle.2.circlepath"
             color = .systemYellow
@@ -384,11 +384,11 @@ class StatusBarController {
             return  // Spinner handles icon updates
         case .startingMicrophone:
             // Hotkey is down but the mic isn't delivering audio yet — not red until it is.
-            symbolName = "mic"
-            color = .systemOrange
+            setAppIcon(color: .systemOrange, on: button)
+            return
         case .recording:
-            symbolName = "mic.fill"
-            color = .systemRed
+            setAppIcon(color: .systemRed, on: button)
+            return
         case .transcribing:
             symbolName = "ellipsis.circle"
             color = .systemCyan
@@ -399,22 +399,18 @@ class StatusBarController {
 
         let config = NSImage.SymbolConfiguration(pointSize: 15, weight: .medium)
 
-        if let color = color {
-            // Create colored image for active states
-            let colorConfig = config.applying(.init(paletteColors: [color]))
-            if let image = NSImage(systemSymbolName: symbolName, accessibilityDescription: "Speak2Giga")?
-                .withSymbolConfiguration(colorConfig) {
-                image.isTemplate = false
-                button.image = image
-            }
-        } else {
-            // Use template mode for idle state (adapts to light/dark)
-            if let image = NSImage(systemSymbolName: symbolName, accessibilityDescription: "Speak2Giga")?
-                .withSymbolConfiguration(config) {
-                image.isTemplate = true
-                button.image = image
-            }
+        let colorConfig = config.applying(.init(paletteColors: [color]))
+        if let image = NSImage(systemSymbolName: symbolName, accessibilityDescription: "Speak2Giga")?
+            .withSymbolConfiguration(colorConfig) {
+            image.isTemplate = false
+            button.image = image
         }
+    }
+
+    private func setAppIcon(color: NSColor?, on button: NSStatusBarButton) {
+        let image = MenuBarIcon.image(color: color)
+        image.accessibilityDescription = "Speak2Giga"
+        button.image = image
     }
 
     private func startSpinner() {
