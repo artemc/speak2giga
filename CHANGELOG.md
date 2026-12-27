@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **New icon**: a sun setting over water, in the Dock and in the menu bar. The menu bar icon is still orange while the microphone starts and red while it records.
+- README is shorter. Details moved to the [guide](docs/guide.md) and [development](docs/development.md) pages.
+
 ## 2.0.1 - 2026-12-25
 
 - **Fixed:** the Grant button next to Accessibility did nothing when macOS already had a record for the app. It now opens System Settings.
